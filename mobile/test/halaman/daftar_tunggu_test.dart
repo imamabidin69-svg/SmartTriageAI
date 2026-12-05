@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smarttriage_mobile/api/galat_api.dart';
 import 'package:smarttriage_mobile/api/generated/export.dart';
+import 'package:smarttriage_mobile/halaman/daftar_tunggu.dart';
+import 'package:smarttriage_mobile/komponen/visual.dart';
 import 'package:smarttriage_mobile/state/antrean.dart';
 
 import '../bantuan/aplikasi.dart';
@@ -82,13 +84,16 @@ void main() {
 
     expect(find.text('Peringatan'), findsWidgets);
     expect(find.text('Sri Wahyuni: Level naik dari Tinggi ke Kritis dan menunggu persetujuan dokter.'), findsOneWidget);
-    expect(find.text('ICU-1'), findsOneWidget);
+    // Nomor bed tampil di kartu dan di denah ICU.
+    expect(find.descendant(of: find.byType(BarisPasienTunggu), matching: find.text('ICU-1')), findsOneWidget);
+    expect(find.descendant(of: find.byType(DenahIcu), matching: find.text('ICU-1')), findsOneWidget);
     expect(find.text('NEWS2 11 · peluang memburuk 81%'), findsOneWidget);
     expect(find.text('Observasi 3 mnt lalu'), findsOneWidget);
     expect(find.text('interval 15 mnt'), findsOneWidget);
+    // Kartu kedua turun karena denah ICU, jadi digulir dulu sampai terlihat.
+    await gulirSampaiAda(tester, find.text('lewat interval 30 mnt'));
     expect(find.text('Menunggu persetujuan dokter'), findsNWidgets(2));
     expect(find.text('Observasi terlambat'), findsOneWidget);
-    expect(find.text('lewat interval 30 mnt'), findsOneWidget);
     expect(find.text('45 th · L · Syok sepsis'), findsWidgets);
     await tester.scrollUntilVisible(find.text('Hartini'), 200);
     expect(find.text('NEWS2 3'), findsOneWidget);
@@ -115,12 +120,198 @@ void main() {
     when(() => repo.peringatan()).thenAnswer((_) async => []);
     await jalankanAplikasi(tester, repo);
     expect(find.text('Tidak dapat terhubung ke server.'), findsOneWidget);
+    // Server tidak terjangkau: ditambah ilustrasi koneksi terputus (Tahap 9).
+    expect(_ilustrasi(JenisIlustrasi.koneksiPutus), findsOneWidget);
 
     gagal = false;
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
     expect(find.text('Belum ada pasien yang dirawat di ICU.'), findsOneWidget);
+    expect(_ilustrasi(JenisIlustrasi.papanKosong), findsOneWidget);
+    expect(find.byType(DenahIcu), findsNothing);
+    // Perawat bisa langsung mencatat pasien masuk dari papan yang kosong.
+    await tester.tap(find.text('Pasien Masuk').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Pasien Masuk ICU'), findsOneWidget);
     await tutupAplikasi(tester);
+  });
+
+  testWidgets('galat selain jaringan tidak menampilkan ilustrasi; dokter tidak punya tombol Pasien Masuk', (
+    tester,
+  ) async {
+    var gagal = true;
+    when(() => repo.daftarTunggu()).thenAnswer((_) async {
+      if (gagal) throw const GalatApi(status: 500, tipe: 'about:blank', judul: 'Terjadi kesalahan pada server');
+      return daftarTunggu([]);
+    });
+    when(() => repo.peringatan()).thenAnswer((_) async => []);
+    await jalankanAplikasi(tester, repo, peran: 'dokter');
+    expect(find.text('Terjadi kesalahan pada server'), findsOneWidget);
+    expect(find.byType(Ilustrasi), findsNothing);
+
+    gagal = false;
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    expect(_ilustrasi(JenisIlustrasi.papanKosong), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Pasien Masuk'), findsNothing);
+    await tutupAplikasi(tester);
+  });
+
+  testWidgets('denah ICU: bed standar dan tambahan, bed kosong, perangkat, dan membuka pasien', (tester) async {
+    aturAntrean(
+      repo,
+      items: [
+        jsonItemTunggu(
+          id: idKunjunganDua,
+          nama: 'Sri Wahyuni',
+          level: 'kritis',
+          idTriaseTerakhir: idTriaseKritis,
+          bed: 'ICU-1',
+          perangkat: jsonPerangkatBed(nama: 'Simulator ICU-1'),
+        ),
+        jsonItemTunggu(
+          perangkat: jsonPerangkatBed(status: 'terputus'),
+          penilaianPerangkat: jsonPenilaianPerangkat(),
+        ),
+        jsonItemTunggu(id: 'k4', nama: 'Agus Pratama', level: null, bed: 'ICU-8', tanda: 'belum_dinilai'),
+        jsonItemTunggu(id: 'k5', nama: 'Lina', level: 'rendah', bed: 'HCU-1', tanda: 'normal'),
+        jsonItemTunggu(id: 'k6', nama: 'Tanpa Bed', level: 'sedang', bed: null, tanda: 'normal'),
+      ],
+    );
+    when(() => repo.detailTriase(idTriaseKritis)).thenAnswer((_) async => triaseDetail(id: idTriaseKritis));
+    final semantik = tester.ensureSemantics();
+    await jalankanAplikasi(tester, repo, peran: 'dokter');
+
+    final denah = find.byType(DenahIcu);
+    expect(denah, findsOneWidget);
+    // Delapan bed standar selalu tampil, ditambah bed lain yang terisi di belakangnya.
+    for (final bed in ['ICU-1', 'ICU-2', 'ICU-3', 'ICU-4', 'ICU-5', 'ICU-6', 'ICU-7', 'ICU-8', 'HCU-1']) {
+      expect(
+        find.descendant(of: denah, matching: find.text(bed)),
+        findsOneWidget,
+        reason: bed,
+      );
+    }
+    expect(find.descendant(of: denah, matching: find.text('kosong')), findsNWidgets(5));
+    expect(find.bySemanticsLabel('Bed ICU-3 kosong'), findsOneWidget);
+    expect(find.bySemanticsLabel('Bed ICU-1, Sri Wahyuni, Kritis, perangkat terhubung'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Bed ICU-2, Budi Santoso, Tinggi, memburuk menurut perangkat, perangkat terputus'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('Bed ICU-8, Agus Pratama, belum dinilai'), findsOneWidget);
+    expect(find.bySemanticsLabel('Bed HCU-1, Lina, Rendah'), findsOneWidget);
+    // Bed yang memburuk menurut perangkat diberi ikon monitor merah.
+    expect(find.descendant(of: denah, matching: find.byIcon(Icons.monitor_heart_outlined)), findsOneWidget);
+
+    // Dokter mengetuk bed pasien yang belum dinilai: hanya pesan, tidak membuka form.
+    await tester.tap(find.descendant(of: denah, matching: find.text('ICU-8')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pasien ini belum dinilai perawat.'), findsOneWidget);
+    // Bed kosong tidak bisa diketuk.
+    await tester.tap(find.descendant(of: denah, matching: find.text('ICU-3')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hasil Penilaian'), findsNothing);
+
+    await tester.tap(find.descendant(of: denah, matching: find.text('ICU-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hasil Penilaian'), findsOneWidget);
+    await tutupAplikasi(tester);
+    semantik.dispose();
+  });
+
+  testWidgets('perawat mengetuk bed pasien yang belum dinilai membuka penilaian awal', (tester) async {
+    aturAntrean(
+      repo,
+      items: [jsonItemTunggu(level: null, bed: 'ICU-4', tanda: 'belum_dinilai')],
+    );
+    await jalankanAplikasi(tester, repo);
+    await tester.tap(find.descendant(of: find.byType(DenahIcu), matching: find.text('ICU-4')));
+    await tester.pumpAndSettle();
+    expect(find.text('Penilaian Awal'), findsOneWidget);
+    await tutupAplikasi(tester);
+  });
+
+  testWidgets('angka tanda vital terakhir di kartu, dari perangkat atau dari observasi', (tester) async {
+    aturAntrean(
+      repo,
+      items: [
+        jsonItemTunggu(
+          nama: 'Dari Perangkat',
+          perangkat: jsonPerangkatBed(),
+          tandaVital: jsonTandaVitalTerakhir(
+            sumber: 'perangkat',
+            waktu: '2026-11-02T02:01:30Z',
+            sistolik: null,
+            diastolik: null,
+            nadi: 134,
+            napas: null,
+            suhu: 39.3,
+            saturasi: 91,
+          ),
+        ),
+        jsonItemTunggu(id: idKunjunganDua, nama: 'Dari Observasi', bed: 'ICU-3', tandaVital: jsonTandaVitalTerakhir()),
+        jsonItemTunggu(
+          id: 'k3',
+          nama: 'Sistolik Saja',
+          bed: 'ICU-4',
+          tandaVital: jsonTandaVitalTerakhir(diastolik: null, nadi: null, napas: null, suhu: null, saturasi: 92.5),
+        ),
+        jsonItemTunggu(
+          id: 'k4',
+          nama: 'Kosong',
+          bed: 'ICU-5',
+          tandaVital: jsonTandaVitalTerakhir(
+            sistolik: null,
+            diastolik: null,
+            nadi: null,
+            napas: null,
+            suhu: null,
+            saturasi: null,
+          ),
+        ),
+        jsonItemTunggu(id: 'k5', nama: 'Tanpa Angka', bed: 'ICU-6'),
+      ],
+    );
+    final semantik = tester.ensureSemantics();
+    await jalankanAplikasi(tester, repo);
+
+    final baris = find.byType(BarisTandaVital);
+    await gulirSampaiAda(tester, find.text('Dari Perangkat'));
+    expect(find.text('134'), findsOneWidget);
+    expect(find.text('91%'), findsOneWidget);
+    expect(find.text('39,3°'), findsOneWidget);
+    expect(find.text('perangkat 09.01'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Tanda vital dari perangkat pukul 09.01, nadi 134, saturasi 91 persen, suhu 39,3 derajat'),
+      findsOneWidget,
+    );
+    // Perangkat yang terhubung ditandai garis detak.
+    expect(find.byType(GarisDetak), findsOneWidget);
+
+    await gulirSampaiAda(tester, find.text('120/80'));
+    expect(find.text('36,8°'), findsOneWidget);
+    expect(find.text('98%'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        'Tanda vital observasi terakhir, tekanan darah 120 per 80, nadi 80, saturasi 98 persen, suhu 36,8 derajat, '
+        'laju napas 18',
+      ),
+      findsOneWidget,
+    );
+    await gulirSampaiAda(tester, find.text('92,5%'));
+    expect(
+      find.bySemanticsLabel('Tanda vital observasi terakhir, tekanan darah sistolik 120, saturasi 92,5 persen'),
+      findsOneWidget,
+    );
+    // Kartu tanpa data tidak menampilkan baris tanda vital; data yang semuanya kosong tidak menampilkan chip.
+    await gulirSampaiAda(tester, find.text('Tanpa Angka'));
+    Finder kartu(String nama) => find.ancestor(of: find.text(nama), matching: find.byType(BarisPasienTunggu));
+    expect(find.descendant(of: kartu('Tanpa Angka'), matching: baris), findsNothing);
+    expect(find.descendant(of: kartu('Kosong'), matching: baris), findsOneWidget);
+    expect(find.descendant(of: kartu('Kosong'), matching: find.byType(IkonMedis)), findsNothing);
+    await tutupAplikasi(tester);
+    semantik.dispose();
   });
 
   testWidgets('dimuat ulang tiap 15 detik, peringatan baru muncul sebagai toast (TC-12)', (tester) async {
@@ -317,3 +508,6 @@ void main() {
     expect(ItemPeringatanJenis.menungguPersetujuan.json, 'menunggu_persetujuan');
   });
 }
+
+Finder _ilustrasi(JenisIlustrasi jenis) =>
+    find.byWidgetPredicate((widget) => widget is Ilustrasi && widget.jenis == jenis);

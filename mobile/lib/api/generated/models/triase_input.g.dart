@@ -21,6 +21,9 @@ TriaseInput _$TriaseInputFromJson(Map<String, dynamic> json) => TriaseInput(
   idPemindaian: (json['id_pemindaian'] as List<dynamic>?)
       ?.map((e) => e as String)
       .toList(),
+  kolomPerangkat: (json['kolom_perangkat'] as List<dynamic>?)
+      ?.map((e) => TriaseInputKolomPerangkat.fromJson(e as String))
+      .toList(),
 );
 
 Map<String, dynamic> _$TriaseInputToJson(
@@ -34,6 +37,9 @@ Map<String, dynamic> _$TriaseInputToJson(
   'vasopresor': instance.vasopresor,
   'catatan': instance.catatan,
   'id_pemindaian': instance.idPemindaian,
+  'kolom_perangkat': instance.kolomPerangkat
+      ?.map((e) => _$TriaseInputKolomPerangkatEnumMap[e]!)
+      .toList(),
 };
 
 const _$TingkatKesadaranEnumMap = {
@@ -42,4 +48,14 @@ const _$TingkatKesadaranEnumMap = {
   TingkatKesadaran.p: 'P',
   TingkatKesadaran.u: 'U',
   TingkatKesadaran.$unknown: r'$unknown',
+};
+
+const _$TriaseInputKolomPerangkatEnumMap = {
+  TriaseInputKolomPerangkat.tdSistolik: 'td_sistolik',
+  TriaseInputKolomPerangkat.tdDiastolik: 'td_diastolik',
+  TriaseInputKolomPerangkat.nadi: 'nadi',
+  TriaseInputKolomPerangkat.lajuNapas: 'laju_napas',
+  TriaseInputKolomPerangkat.suhu: 'suhu',
+  TriaseInputKolomPerangkat.saturasi: 'saturasi',
+  TriaseInputKolomPerangkat.$unknown: r'$unknown',
 };

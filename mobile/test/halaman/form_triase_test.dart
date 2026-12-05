@@ -119,6 +119,7 @@ void main() {
       'vasopresor': true,
       'catatan': 'Urin 25 ml/jam',
       'id_pemindaian': <String>[],
+      'kolom_perangkat': <String>[],
     });
     expect(find.text('Hasil Penilaian'), findsOneWidget);
     expect(find.text('Tinggi'), findsOneWidget);

@@ -19,8 +19,14 @@ abstract final class Warna {
   static const teksSamar = Color(0xFF5F6B79);
   static const nol = Color(0xFFA3ACB7); // angka nol di ringkasan level
   static const galat = Color(0xFFB42318);
+  static const galatMuda = Color(0xFFFDF0EF); // latar penanda perburukan dari perangkat
+  static const galatGaris = Color(0xFFF1B5AF);
   static const waspada = Color(0xFF8A4B00); // teks perhatian, misalnya observasi terlambat
   static const waspadaGaris = Color(0xFFE0A100);
+  static const detak = Color(0xFF1E9C85); // garis detak perangkat terhubung, dari hijau mint logo, kontras 3,4:1
+  static const detakTua = Color(0xFF17705F); // ikon perangkat terhubung di atas latar hijau muda
+  static const detakMuda = Color(0xFFDDF3EE);
+  static const waspadaMuda = Color(0xFFFFF1DC); // latar ikon perangkat terputus
 
   static const kritis = Color(0xFFC62828);
   static const tinggi = Color(0xFFE8590C);

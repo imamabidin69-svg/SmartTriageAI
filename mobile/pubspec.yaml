@@ -1,5 +1,5 @@
 name: smarttriage_mobile
-description: "Aplikasi SmartTriage AI untuk perawat dan dokter IGD"
+description: "Aplikasi SmartTriage AI untuk perawat dan dokter ICU"
 publish_to: "none"
 version: 1.0.0+1
 
@@ -16,6 +16,7 @@ dependencies:
   dio: 5.11.1
   flutter_riverpod: 3.4.3
   flutter_secure_storage: 11.2.0
+  flutter_svg: 2.4.0
   go_router: 18.1.0
   image_picker: 1.2.4
   intl: 0.20.3
@@ -39,6 +40,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logo/logo.png
+    # Ikon medis dari Healthicons (healthicons.org, lisensi CC0) dan ilustrasi buatan sendiri (Tahap 9).
+    - assets/ikon/
+    - assets/ilustrasi/
   # Atkinson Hyperlegible Next (Braille Institute, lisensi SIL OFL 1.1, lihat assets/fonts/OFL.txt).
   # Disimpan di aplikasi supaya tidak perlu diunduh dan tetap sama saat tidak ada internet.
   fonts:

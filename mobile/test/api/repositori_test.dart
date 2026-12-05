@@ -147,6 +147,21 @@ void main() {
     expect((await repo.ringkasanEir(idKunjungan)).ringkasan!.alergi, 'Alergi amoxicillin');
   });
 
+  test('tanda vital dari perangkat di samping bed', () async {
+    jawaban = (_) => {
+      'perangkat': jsonPerangkatBed(),
+      'terkini': jsonRingkasanTandaVital(),
+      'penilaian': jsonPenilaianPerangkat(),
+      'tren': [jsonTitikTren(0, nadi: 120)],
+    };
+    final data = await repo.tandaVitalPerangkat(idKunjungan);
+    expect(terakhir().path, '/api/v1/kunjungan/$idKunjungan/tanda-vital-perangkat');
+    expect(data.perangkat!.statusKoneksi, PerangkatBedStatusKoneksi.terhubung);
+    expect(data.terkini!.nadi, 128);
+    expect(data.penilaian!.kolomDariObservasi.single, PenilaianPerangkatKolomDariObservasi.lajuNapas);
+    expect(data.tren.single.nadi, 120);
+  });
+
   test('triase, validasi, riwayat, dan pemindaian', () async {
     jawaban = (_) => jsonTriaseDetail();
     const input = TriaseInput(

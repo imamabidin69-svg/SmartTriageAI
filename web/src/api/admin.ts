@@ -8,6 +8,10 @@ import type {
   Konfigurasi,
   KonfigurasiPatch,
   Pengguna,
+  Perangkat,
+  PerangkatBaru,
+  PerangkatDisimpan,
+  PerangkatPatch,
   Rekap,
   SesiLogin,
   Staf,
@@ -19,6 +23,7 @@ import type {
 export const kunci = {
   saya: ["saya"] as const,
   staf: ["staf"] as const,
+  perangkat: ["perangkat"] as const,
   konfigurasi: ["konfigurasi"] as const,
   health: ["health"] as const,
   rekap: (dari?: string, sampai?: string) => ["rekap", dari ?? null, sampai ?? null] as const,
@@ -92,6 +97,35 @@ export function useUbahStaf() {
     mutationFn: ({ id, isi }: { id: string; isi: StafPatch }) =>
       permintaan<StafDisimpan>(`/admin/staf/${id}`, { method: "PATCH", json: isi }),
     onSuccess: () => klien.invalidateQueries({ queryKey: kunci.staf }),
+  });
+}
+
+// ---------------------------------------------------------------- perangkat di samping bed (Tahap 8)
+
+/** Daftar perangkat dimuat ulang tiap 15 detik supaya status koneksinya ikut berubah. */
+export function usePerangkat() {
+  return useQuery({
+    queryKey: kunci.perangkat,
+    queryFn: () => permintaan<{ items: Perangkat[] }>("/admin/perangkat"),
+    refetchInterval: 15_000,
+  });
+}
+
+export function useTambahPerangkat() {
+  const klien = useQueryClient();
+  return useMutation({
+    mutationFn: (isi: PerangkatBaru) =>
+      permintaan<PerangkatDisimpan>("/admin/perangkat", { method: "POST", json: isi }),
+    onSuccess: () => klien.invalidateQueries({ queryKey: kunci.perangkat }),
+  });
+}
+
+export function useUbahPerangkat() {
+  const klien = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, isi }: { id: string; isi: PerangkatPatch }) =>
+      permintaan<PerangkatDisimpan>(`/admin/perangkat/${id}`, { method: "PATCH", json: isi }),
+    onSuccess: () => klien.invalidateQueries({ queryKey: kunci.perangkat }),
   });
 }
 

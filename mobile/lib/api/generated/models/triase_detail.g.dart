@@ -111,6 +111,7 @@ const _$SumberTandaVitalEnumMap = {
   SumberTandaVital.manual: 'manual',
   SumberTandaVital.pemindaian: 'pemindaian',
   SumberTandaVital.campuran: 'campuran',
+  SumberTandaVital.perangkat: 'perangkat',
   SumberTandaVital.$unknown: r'$unknown',
 };
 

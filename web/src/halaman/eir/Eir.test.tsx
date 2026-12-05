@@ -42,8 +42,11 @@ afterEach(() => {
 
 describe("Persetujuan Eir", () => {
   it("tanpa tautan meminta kode QR dari perawat", async () => {
-    renderRute("/eir");
+    const { container } = renderRute("/eir");
     expect(await screen.findByText("Tautan Eir tidak lengkap")).toBeInTheDocument();
+    // Tahap 9: avatar Eir di kepala halaman dan ilustrasi tautan tidak ditemukan.
+    expect(container.querySelector('header [data-ilustrasi="avatar_eir"]')).not.toBeNull();
+    expect(container.querySelector('main [data-ilustrasi="tidak_ditemukan"]')).not.toBeNull();
   });
 
   it("membaca token dari kode QR, menghapusnya dari alamat, lalu membuka sesi", async () => {
@@ -63,9 +66,11 @@ describe("Persetujuan Eir", () => {
         return HttpResponse.json(balasan());
       }),
     );
-    const { user } = renderRute("/eir");
+    const { user, container } = renderRute("/eir");
     expect(await screen.findByRole("heading", { name: "Halo, saya Eir" })).toBeInTheDocument();
     expect(window.location.hash).toBe("");
+    // Tahap 9: ilustrasi keluarga dan ponsel di atas sapaan.
+    expect(container.querySelector('[data-ilustrasi="eir_keluarga"]')).not.toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Mulai percakapan" }));
     expect(screen.getByText("Pilih siapa yang mengisi.")).toBeInTheDocument();
@@ -225,6 +230,7 @@ describe("Percakapan Eir", () => {
     await user.click(await screen.findByRole("button", { name: "Selesai dan kirim ke perawat" }));
     expect(await screen.findByText("Terima kasih")).toBeInTheDocument();
     expect(screen.getByText(penutup)).toBeInTheDocument();
+    expect(screen.getByRole("status").querySelector('[data-ilustrasi="tersimpan"]')).not.toBeNull();
     expect(screen.getByPlaceholderText("Percakapan selesai")).toBeDisabled();
   });
 

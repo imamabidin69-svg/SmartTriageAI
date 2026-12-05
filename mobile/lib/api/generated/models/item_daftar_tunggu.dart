@@ -6,7 +6,10 @@ import 'package:json_annotation/json_annotation.dart';
 
 import 'item_daftar_tunggu_status_tanda.dart';
 import 'pasien_triase.dart';
+import 'penilaian_perangkat.dart';
+import 'perangkat_bed.dart';
 import 'status_kunjungan.dart';
+import 'tanda_vital_terakhir.dart';
 import 'triase_terakhir.dart';
 
 part 'item_daftar_tunggu.g.dart';
@@ -28,6 +31,9 @@ class ItemDaftarTunggu {
     required this.menungguValidasi,
     required this.reviewDiajukan,
     required this.ringkasanEirSiap,
+    required this.perangkat,
+    required this.penilaianPerangkat,
+    required this.tandaVitalTerakhir,
   });
   
   factory ItemDaftarTunggu.fromJson(Map<String, Object?> json) => _$ItemDaftarTungguFromJson(json);
@@ -66,6 +72,17 @@ class ItemDaftarTunggu {
   /// Keluarga sudah menyelesaikan sesi Eir dan ringkasannya bisa dibaca.
   @JsonKey(name: 'ringkasan_eir_siap')
   final bool ringkasanEirSiap;
+
+  /// Perangkat aktif di bed ini, null bila tidak ada.
+  final PerangkatBed? perangkat;
+
+  /// Penilaian sementara dari data perangkat 5 menit terakhir, null bila tidak ada data.
+  @JsonKey(name: 'penilaian_perangkat')
+  final PenilaianPerangkat? penilaianPerangkat;
+
+  /// Angka tanda vital untuk kartu papan; null bila belum dinilai dan tidak ada data perangkat.
+  @JsonKey(name: 'tanda_vital_terakhir')
+  final TandaVitalTerakhir? tandaVitalTerakhir;
 
   Map<String, Object?> toJson() => _$ItemDaftarTungguToJson(this);
 }

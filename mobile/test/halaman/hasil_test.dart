@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smarttriage_mobile/komponen/visual.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smarttriage_mobile/api/galat_api.dart';
 import 'package:smarttriage_mobile/api/generated/export.dart';
@@ -62,7 +63,18 @@ void main() {
     for (final nilai in ['104 x/mnt', '22 x/mnt', '37,2 °C', '95 %', 'Ya']) {
       expect(find.text(nilai), findsOneWidget, reason: nilai);
     }
-    expect(find.text('Sebagian dibaca dari foto'), findsOneWidget);
+    // Tahap 9: setiap kotak tanda vital diberi ikon, termasuk oksigen.
+    for (final jenis in [
+      JenisIkonMedis.tekananDarah,
+      JenisIkonMedis.nadi,
+      JenisIkonMedis.lajuNapas,
+      JenisIkonMedis.suhu,
+      JenisIkonMedis.saturasi,
+      JenisIkonMedis.oksigen,
+    ]) {
+      expect(find.byWidgetPredicate((w) => w is IkonMedis && w.jenis == jenis), findsOneWidget, reason: '$jenis');
+    }
+    expect(find.text('Sebagian dari alat, sisanya diketik'), findsOneWidget);
     await gulirSampaiAda(tester, find.text('Laktat 3,4 mmol/L\nKreatinin 1,45 mg/dL\nTrombosit 140 rb/µL'));
     expect(find.text('Vasopresor'), findsOneWidget);
     await gulirSampaiAda(tester, find.text('Urin 25 ml/jam'));

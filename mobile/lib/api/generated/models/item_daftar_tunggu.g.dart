@@ -27,6 +27,19 @@ ItemDaftarTunggu _$ItemDaftarTungguFromJson(Map<String, dynamic> json) =>
       menungguValidasi: json['menunggu_validasi'] as bool,
       reviewDiajukan: json['review_diajukan'] as bool,
       ringkasanEirSiap: json['ringkasan_eir_siap'] as bool,
+      perangkat: json['perangkat'] == null
+          ? null
+          : PerangkatBed.fromJson(json['perangkat'] as Map<String, dynamic>),
+      penilaianPerangkat: json['penilaian_perangkat'] == null
+          ? null
+          : PenilaianPerangkat.fromJson(
+              json['penilaian_perangkat'] as Map<String, dynamic>,
+            ),
+      tandaVitalTerakhir: json['tanda_vital_terakhir'] == null
+          ? null
+          : TandaVitalTerakhir.fromJson(
+              json['tanda_vital_terakhir'] as Map<String, dynamic>,
+            ),
     );
 
 Map<String, dynamic> _$ItemDaftarTungguToJson(
@@ -45,6 +58,9 @@ Map<String, dynamic> _$ItemDaftarTungguToJson(
   'menunggu_validasi': instance.menungguValidasi,
   'review_diajukan': instance.reviewDiajukan,
   'ringkasan_eir_siap': instance.ringkasanEirSiap,
+  'perangkat': instance.perangkat,
+  'penilaian_perangkat': instance.penilaianPerangkat,
+  'tanda_vital_terakhir': instance.tandaVitalTerakhir,
 };
 
 const _$StatusKunjunganEnumMap = {

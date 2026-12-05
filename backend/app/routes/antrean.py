@@ -17,6 +17,9 @@ from app.utils.schemas import (
     ItemPeringatan,
     PasienPeringatan,
     PasienTriase,
+    PenilaianPerangkat,
+    PerangkatBed,
+    TandaVitalTerakhir,
     TriaseTerakhir,
 )
 from app.utils.schemas import ItemDaftarTunggu as ItemDaftarTungguResponse
@@ -28,6 +31,38 @@ antrean_bp = APIBlueprint(
     abp_tags=[Tag(name="Antrean")],
     abp_security=SEMUA_KANAL_ACCESS,
 )
+
+
+def perangkat_bed(perangkat, status: str | None) -> PerangkatBed | None:
+    if perangkat is None:
+        return None
+    return PerangkatBed(
+        id_perangkat=perangkat.id_perangkat,
+        nama=perangkat.nama,
+        jenis=perangkat.jenis,
+        status_koneksi=status,
+        terakhir_terlihat=perangkat.terakhir_terlihat,
+    )
+
+
+def penilaian_perangkat(penilaian) -> PenilaianPerangkat | None:
+    if penilaian is None:
+        return None
+    return PenilaianPerangkat(
+        skor_news2=penilaian.skor_news2,
+        risk_level=penilaian.risk_level,
+        peluang_perburukan=penilaian.peluang,
+        lebih_tinggi=penilaian.lebih_tinggi,
+        waktu_data=penilaian.waktu_data,
+        kolom_dari_observasi=list(penilaian.kolom_dari_observasi),
+    )
+
+
+def tanda_vital_terakhir(item: ItemDaftarTunggu) -> TandaVitalTerakhir | None:
+    terakhir = item.tanda_vital_terakhir
+    if terakhir is None:
+        return None
+    return TandaVitalTerakhir(sumber=terakhir.sumber, waktu=terakhir.waktu, **terakhir.nilai)
 
 
 def _item_respons(item: ItemDaftarTunggu) -> ItemDaftarTungguResponse:
@@ -51,6 +86,9 @@ def _item_respons(item: ItemDaftarTunggu) -> ItemDaftarTungguResponse:
         menunggu_validasi=item.menunggu_validasi,
         review_diajukan=item.review_diajukan,
         ringkasan_eir_siap=item.ringkasan_eir_siap,
+        perangkat=perangkat_bed(item.perangkat, item.status_koneksi),
+        penilaian_perangkat=penilaian_perangkat(item.penilaian_perangkat),
+        tanda_vital_terakhir=tanda_vital_terakhir(item),
     )
 
 
@@ -62,7 +100,10 @@ def _item_respons(item: ItemDaftarTunggu) -> ItemDaftarTungguResponse:
         "penanganan: Kritis, belum dinilai, Tinggi, Sedang, Rendah; di level yang sama yang menunggu persetujuan "
         "dokter dan yang observasinya terlambat lebih dulu, lalu peluang perburukan dan skor NEWS2 tertinggi. "
         "Pasien yang sedang menjalani tindakan ditaruh paling bawah. Lama dihitung sejak observasi terakhir dan "
-        "dibandingkan dengan interval observasi level tersebut."
+        "dibandingkan dengan interval observasi level tersebut. Bila bed terpasang perangkat, statusnya ikut "
+        "dikirim beserta penilaian sementara dari median data 5 menit terakhir; pasien yang memburuk menurut "
+        "perangkat diurutkan memakai level sementara itu. Angka tanda vital terakhir diambil dari median "
+        "perangkat 5 menit terakhir bila ada, kalau tidak dari observasi perawat yang terakhir."
     ),
     responses={200: DaftarTungguResponse, **respons_problem_doc(401, 403)},
 )
@@ -79,8 +120,9 @@ def daftar_tunggu():
     "/peringatan",
     summary="Peringatan persetujuan dokter, observasi terlambat, dan informasi penting Eir",
     description=(
-        "Penilaian awal atau kenaikan level yang belum disetujui dokter, observasi yang melewati intervalnya, dan "
-        "informasi penting dari keluarga lewat Eir yang belum diikuti observasi baru. Hanya pasien yang masih di ICU."
+        "Penilaian awal atau kenaikan level yang belum disetujui dokter, observasi yang melewati intervalnya, "
+        "informasi penting dari keluarga lewat Eir yang belum diikuti observasi baru, pasien yang memburuk menurut "
+        "data perangkat, dan perangkat yang terputus lebih dari 2 menit. Hanya pasien yang masih di ICU."
     ),
     responses={200: DaftarPeringatanResponse, **respons_problem_doc(401, 403)},
 )

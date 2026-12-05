@@ -13,3 +13,6 @@ htmlcov/
 
 # Spesifikasi OpenAPI hasil ekspor (dibangkitkan ulang saat build)
 openapi.json
+
+# Kunci perangkat simulator dari flask seed-perangkat (rahasia lokal)
+simulator/perangkat-demo.json

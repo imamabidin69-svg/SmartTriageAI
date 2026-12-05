@@ -1,4 +1,4 @@
-"""Blueprint Eir untuk pasien zona hijau dan keluarganya, tanpa akun (FR-08, Desain 2.8).
+"""Blueprint Eir untuk keluarga pasien ICU atau pasien sendiri, tanpa akun (FR-08, Desain 2.8).
 
 Endpoint di sini tidak memakai JWT. POST /eir/sesi memakai token tautan dari kode QR, sedangkan endpoint
 lain memakai token sesi di header X-Token-Eir yang hanya berlaku untuk satu sesi.

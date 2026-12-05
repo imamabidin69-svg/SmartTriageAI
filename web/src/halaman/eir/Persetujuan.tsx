@@ -4,6 +4,7 @@ import { pesanError } from "@/api/klien";
 import type { PengisiEir, SesiEirDibuat } from "@/api/tipe";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Ilustrasi } from "@/components/ui/ilustrasi";
 
 const PILIHAN: { nilai: PengisiEir; label: string }[] = [
   { nilai: "keluarga", label: "Keluarga pasien" },
@@ -44,6 +45,10 @@ export function Persetujuan({ token, onMulai }: PersetujuanProps) {
 
   return (
     <form onSubmit={kirim} noValidate className="space-y-6">
+      {/* Tahap 9: ilustrasi keluarga dan ponsel di atas sapaan. Teks dan pilihan di bawahnya tidak berubah. */}
+      <div className="-mx-4 -mt-6 flex justify-center bg-linear-to-b from-koral-muda to-white pt-4">
+        <Ilustrasi nama="eir_keluarga" lebar={200} />
+      </div>
       <div>
         <h1 className="text-[26px] font-bold text-teks">Halo, saya Eir</h1>
         <p className="mt-3 text-base leading-relaxed text-teks">

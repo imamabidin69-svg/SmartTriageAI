@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smarttriage_mobile/komponen/visual.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smarttriage_mobile/api/galat_api.dart';
 import 'package:smarttriage_mobile/state/sesi.dart';
@@ -19,6 +20,13 @@ void main() {
   testWidgets('belum login diarahkan ke halaman Masuk, lalu masuk ke daftar tunggu (TC-01)', (tester) async {
     await jalankanAplikasi(tester, repo, peran: null);
     expect(find.text('Untuk perawat dan dokter ICU.'), findsOneWidget);
+    // Tahap 9: ilustrasi pembuka, dan unit ICU (bukan lagi Instalasi Gawat Darurat).
+    expect(find.text('Unit Perawatan Intensif'), findsOneWidget);
+    expect(find.textContaining('Gawat Darurat'), findsNothing);
+    expect(
+      find.byWidgetPredicate((widget) => widget is Ilustrasi && widget.jenis == JenisIlustrasi.masuk),
+      findsOneWidget,
+    );
 
     when(() => repo.masuk('perawat@smarttriage.demo', 'rahasia123')).thenAnswer((_) async => pengguna('perawat'));
     await tester.enterText(find.widgetWithText(TextFormField, 'Email'), ' perawat@smarttriage.demo ');

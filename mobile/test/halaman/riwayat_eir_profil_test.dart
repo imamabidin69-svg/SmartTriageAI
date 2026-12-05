@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smarttriage_mobile/komponen/visual.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smarttriage_mobile/api/galat_api.dart';
 import 'package:smarttriage_mobile/rute.dart';
@@ -67,6 +68,8 @@ void main() {
       await tester.tap(find.byTooltip('Cari'));
       await tester.pumpAndSettle();
       expect(find.text('Pasien tidak ditemukan.'), findsOneWidget);
+      expect(find.text('Periksa ejaan nama atau nomor NIK, lalu cari lagi.'), findsOneWidget);
+      expect(find.byType(KeadaanKosong), findsOneWidget);
 
       await bukaHalaman(tester, container, Rute.riwayatPasien(idPasien));
       expect(find.text('Tidak dapat terhubung.'), findsOneWidget);

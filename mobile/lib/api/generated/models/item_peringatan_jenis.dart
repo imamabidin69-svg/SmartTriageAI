@@ -12,6 +12,10 @@ enum ItemPeringatanJenis {
   observasiTerlambat('observasi_terlambat'),
   @JsonValue('informasi_penting_eir')
   informasiPentingEir('informasi_penting_eir'),
+  @JsonValue('perburukan_perangkat')
+  perburukanPerangkat('perburukan_perangkat'),
+  @JsonValue('perangkat_terputus')
+  perangkatTerputus('perangkat_terputus'),
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);
 

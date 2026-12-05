@@ -1,8 +1,9 @@
 """Peringatan untuk perawat dan dokter ICU (FR-07, Desain baris 293, keputusan K10).
 
-Tiga jenis: penilaian yang menunggu persetujuan dokter (penilaian awal atau level naik), observasi yang
-terlambat dari intervalnya, dan informasi penting dari keluarga lewat Eir (misalnya alergi obat) yang belum
-diikuti observasi baru. Hanya pasien yang masih di ICU yang dihitung, sama dengan papan prioritas.
+Lima jenis: penilaian yang menunggu persetujuan dokter (penilaian awal atau level naik), pasien yang memburuk
+menurut data perangkat di samping bed, observasi yang terlambat dari intervalnya, informasi penting dari keluarga
+lewat Eir (misalnya alergi obat) yang belum diikuti observasi baru, dan perangkat yang terputus. Hanya pasien yang
+masih di ICU yang dihitung, sama dengan papan prioritas.
 """
 
 import uuid
@@ -13,14 +14,29 @@ from sqlalchemy import and_, exists, func, select
 
 from app.extensions import db
 from app.models import Kunjungan, Pasien, SesiEir, Triase
-from app.models.enums import RiskLevel
-from app.services.daftar_tunggu_service import STATUS_BELUM_DIVALIDASI, STATUS_DI_ICU, DaftarTungguService
+from app.models.enums import RiskLevel, StatusKunjungan
+from app.services.daftar_tunggu_service import (
+    STATUS_BELUM_DIVALIDASI,
+    STATUS_DI_ICU,
+    DaftarTungguService,
+    ItemDaftarTunggu,
+)
 from app.services.konfigurasi_service import NilaiKonfigurasi
 
 MENUNGGU_PERSETUJUAN = "menunggu_persetujuan"
+PERBURUKAN_PERANGKAT = "perburukan_perangkat"
 OBSERVASI_TERLAMBAT = "observasi_terlambat"
 INFORMASI_PENTING_EIR = "informasi_penting_eir"
-URUTAN_JENIS = (MENUNGGU_PERSETUJUAN, OBSERVASI_TERLAMBAT, INFORMASI_PENTING_EIR)
+PERANGKAT_TERPUTUS = "perangkat_terputus"
+URUTAN_JENIS = (
+    MENUNGGU_PERSETUJUAN,
+    PERBURUKAN_PERANGKAT,
+    OBSERVASI_TERLAMBAT,
+    INFORMASI_PENTING_EIR,
+    PERANGKAT_TERPUTUS,
+)
+# Jenis peringatan yang ikut didahulukan bila levelnya Kritis.
+JENIS_LEVEL = (MENUNGGU_PERSETUJUAN, PERBURUKAN_PERANGKAT)
 NAMA_LEVEL = {
     RiskLevel.KRITIS: "Kritis",
     RiskLevel.TINGGI: "Tinggi",
@@ -47,12 +63,19 @@ class PeringatanService:
         self.konfigurasi = konfigurasi
 
     def kumpulkan(self, sekarang: datetime) -> list[Peringatan]:
-        """Isinya sama untuk perawat dan dokter. Persetujuan Kritis lebih dulu, lalu per jenis, lalu terbaru."""
-        hasil = self._menunggu_persetujuan() + self._observasi_terlambat(sekarang) + self._dari_eir()
+        """Isinya sama untuk perawat dan dokter. Yang Kritis lebih dulu, lalu per jenis, lalu terbaru."""
+        papan = DaftarTungguService(self.konfigurasi).susun(sekarang)
+        hasil = (
+            self._menunggu_persetujuan()
+            + self._perburukan_perangkat(papan)
+            + self._observasi_terlambat(papan)
+            + self._dari_eir()
+            + self._perangkat_terputus(papan, sekarang)
+        )
         return sorted(
             hasil,
             key=lambda p: (
-                not (p.jenis == MENUNGGU_PERSETUJUAN and p.risk_level == RiskLevel.KRITIS),
+                not (p.jenis in JENIS_LEVEL and p.risk_level == RiskLevel.KRITIS),
                 URUTAN_JENIS.index(p.jenis),
                 -p.waktu.timestamp(),
             ),
@@ -109,9 +132,61 @@ class PeringatanService:
             )
         return hasil
 
-    def _observasi_terlambat(self, sekarang: datetime) -> list[Peringatan]:
+    @staticmethod
+    def _perburukan_perangkat(papan: list[ItemDaftarTunggu]) -> list[Peringatan]:
         hasil = []
-        for item in DaftarTungguService(self.konfigurasi).susun(sekarang):
+        for item in papan:
+            penilaian = item.penilaian_perangkat
+            if not item.perangkat_naik or item.kunjungan.status != StatusKunjungan.MENUNGGU:
+                continue
+            triase = item.triase_terakhir
+            hasil.append(
+                Peringatan(
+                    jenis=PERBURUKAN_PERANGKAT,
+                    id_kunjungan=item.kunjungan.id_kunjungan,
+                    id_pasien=item.pasien.id_pasien,
+                    nama_pasien=item.pasien.nama,
+                    alasan=(
+                        f"Data perangkat 5 menit terakhir menunjukkan NEWS2 {penilaian.skor_news2} dengan level "
+                        f"{NAMA_LEVEL[penilaian.risk_level]}, lebih tinggi dari observasi terakhir "
+                        f"({NAMA_LEVEL[triase.risk_level]}). Lakukan observasi ulang."
+                    ),
+                    waktu=penilaian.waktu_data,
+                    id_triase=triase.id_triase,
+                    risk_level=penilaian.risk_level,
+                )
+            )
+        return hasil
+
+    @staticmethod
+    def _perangkat_terputus(papan: list[ItemDaftarTunggu], sekarang: datetime) -> list[Peringatan]:
+        hasil = []
+        for item in papan:
+            alat = item.perangkat
+            if alat is None or item.status_koneksi != "terputus" or item.kunjungan.status != StatusKunjungan.MENUNGGU:
+                continue
+            menit = max(1, int((sekarang - alat.terakhir_terlihat).total_seconds() // 60))
+            hasil.append(
+                Peringatan(
+                    jenis=PERANGKAT_TERPUTUS,
+                    id_kunjungan=item.kunjungan.id_kunjungan,
+                    id_pasien=item.pasien.id_pasien,
+                    nama_pasien=item.pasien.nama,
+                    alasan=(
+                        f"Perangkat {alat.nama} di bed {item.kunjungan.nomor_bed} tidak mengirim data sejak "
+                        f"{menit} menit lalu. Periksa sensor dan koneksinya."
+                    ),
+                    waktu=alat.terakhir_terlihat,
+                    id_triase=None if item.triase_terakhir is None else item.triase_terakhir.id_triase,
+                    risk_level=None if item.triase_terakhir is None else item.triase_terakhir.risk_level,
+                )
+            )
+        return hasil
+
+    @staticmethod
+    def _observasi_terlambat(papan: list[ItemDaftarTunggu]) -> list[Peringatan]:
+        hasil = []
+        for item in papan:
             triase = item.triase_terakhir
             if item.status_tanda != "observasi_terlambat" or triase is None:
                 continue

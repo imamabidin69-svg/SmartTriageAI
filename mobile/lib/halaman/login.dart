@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/galat_api.dart';
 import '../komponen/umum.dart';
+import '../komponen/visual.dart';
 import '../state/sesi.dart';
 import '../tema.dart';
 
@@ -86,6 +87,9 @@ class _HalamanLoginState extends ConsumerState<HalamanLogin> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            // Tahap 9: ilustrasi pembuka. Isi form di bawahnya tidak berubah.
+                            const Center(child: Ilustrasi(JenisIlustrasi.masuk, lebar: 300)),
+                            const SizedBox(height: 16),
                             const Row(
                               children: [
                                 LogoAplikasi(),
@@ -98,13 +102,13 @@ class _HalamanLoginState extends ConsumerState<HalamanLogin> {
                                         'SmartTriage AI',
                                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                                       ),
-                                      Text('Instalasi Gawat Darurat', style: TextStyle(color: Warna.teksRedup)),
+                                      Text('Unit Perawatan Intensif', style: TextStyle(color: Warna.teksRedup)),
                                     ],
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 40),
+                            const SizedBox(height: 28),
                             Semantics(
                               header: true,
                               child: const Text('Masuk', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),

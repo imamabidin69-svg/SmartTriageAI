@@ -50,6 +50,9 @@ Map<String, Object?> jsonItemTunggu({
   bool menungguValidasi = true,
   bool review = false,
   bool eirSiap = false,
+  Map<String, Object?>? perangkat,
+  Map<String, Object?>? penilaianPerangkat,
+  Map<String, Object?>? tandaVital,
 }) => {
   'id_kunjungan': id,
   'pasien': jsonPasien(nama: nama),
@@ -74,6 +77,81 @@ Map<String, Object?> jsonItemTunggu({
   'menunggu_validasi': menungguValidasi,
   'review_diajukan': review,
   'ringkasan_eir_siap': eirSiap,
+  'perangkat': perangkat,
+  'penilaian_perangkat': penilaianPerangkat,
+  'tanda_vital_terakhir': tandaVital,
+};
+
+/// Angka tanda vital terakhir untuk kartu papan (Tahap 9). Bawaan: observasi perawat yang lengkap.
+Map<String, Object?> jsonTandaVitalTerakhir({
+  String sumber = 'observasi',
+  String waktu = '2026-11-02T01:50:00Z',
+  int? sistolik = 120,
+  int? diastolik = 80,
+  int? nadi = 80,
+  int? napas = 18,
+  num? suhu = 36.8,
+  num? saturasi = 98,
+}) => {
+  'sumber': sumber,
+  'waktu': waktu,
+  'td_sistolik': sistolik,
+  'td_diastolik': diastolik,
+  'nadi': nadi,
+  'laju_napas': napas,
+  'suhu': suhu,
+  'saturasi': saturasi,
+};
+
+Map<String, Object?> jsonPerangkatBed({String status = 'terhubung', String nama = 'Simulator ICU-2'}) => {
+  'id_perangkat': 'alat-1',
+  'nama': nama,
+  'jenis': 'simulator',
+  'status_koneksi': status,
+  'terakhir_terlihat': status == 'belum_pernah' ? null : '2026-11-02T02:01:30Z',
+};
+
+Map<String, Object?> jsonPenilaianPerangkat({String level = 'kritis', int skor = 9, bool lebihTinggi = true}) => {
+  'skor_news2': skor,
+  'risk_level': level,
+  'peluang_perburukan': 0.7123,
+  'lebih_tinggi': lebihTinggi,
+  'waktu_data': '2026-11-02T02:01:30Z',
+  'kolom_dari_observasi': ['laju_napas'],
+};
+
+Map<String, Object?> jsonTitikTren(int menit, {int? nadi, num? saturasi, int? sistolik}) => {
+  'waktu': '2026-11-02T01:${(30 + menit).toString().padLeft(2, '0')}:00Z',
+  'td_sistolik': sistolik,
+  'td_diastolik': null,
+  'nadi': nadi,
+  'laju_napas': null,
+  'suhu': null,
+  'saturasi': saturasi,
+};
+
+TandaVitalPerangkatResponse tandaVitalPerangkat({
+  Map<String, Object?>? perangkat,
+  Map<String, Object?>? terkini,
+  Map<String, Object?>? penilaian,
+  List<Map<String, Object?>> tren = const [],
+}) => TandaVitalPerangkatResponse.fromJson({
+  'perangkat': perangkat,
+  'terkini': terkini,
+  'penilaian': penilaian,
+  'tren': tren,
+});
+
+Map<String, Object?> jsonRingkasanTandaVital({int? sistolik = 96, int? diastolik = 58, int? lajuNapas}) => {
+  'td_sistolik': sistolik,
+  'td_diastolik': diastolik,
+  'nadi': 128,
+  'laju_napas': lajuNapas,
+  'suhu': 38.9,
+  'saturasi': 92.0,
+  'waktu_awal': '2026-11-02T01:57:00Z',
+  'waktu_akhir': '2026-11-02T02:01:30Z',
+  'jumlah_pengukuran': 54,
 };
 
 DaftarTungguResponse daftarTunggu(List<Map<String, Object?>> items) =>

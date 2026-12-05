@@ -56,6 +56,12 @@ void aturAntrean(
 }) {
   when(() => repo.daftarTunggu()).thenAnswer((_) async => daftarTunggu(items ?? [jsonItemTunggu()]));
   when(() => repo.peringatan()).thenAnswer((_) async => daftarPeringatan);
+  aturPerangkat(repo);
+}
+
+/// Data perangkat di bed pasien. Bawaan: bed tanpa perangkat.
+void aturPerangkat(RepoTiruan repo, [TandaVitalPerangkatResponse? respons]) {
+  when(() => repo.tandaVitalPerangkat(any())).thenAnswer((_) async => respons ?? tandaVitalPerangkat());
 }
 
 /// Memasang aplikasi. [peran] null berarti belum login.
@@ -70,6 +76,10 @@ Future<ProviderContainer> jalankanAplikasi(
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
+  // Garis detak perangkat bergerak terus selama aplikasi dibuka, jadi pumpAndSettle tidak akan pernah selesai.
+  // Tes aplikasi berjalan seperti HP yang mengurangi animasi; gerakannya diuji sendiri di visual_test.dart.
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   if (!aturSesi) {
     // Sesi sudah diatur sendiri oleh tes.
   } else if (peran == null) {

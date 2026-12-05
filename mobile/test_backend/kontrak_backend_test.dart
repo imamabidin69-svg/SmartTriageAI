@@ -153,6 +153,16 @@ void main() {
     final item = daftar.items.firstWhere((i) => i.idKunjungan == kunjungan.idKunjungan);
     expect(item.triaseTerakhir!.idTriase, detail.idTriase);
     expect(item.ringkasanEirSiap, isFalse);
+    // Bed baru belum terpasang perangkat, tetapi responsnya tetap terbaca oleh klien hasil generate.
+    expect(item.perangkat, isNull);
+    // Tahap 9: angka tanda vital di kartu papan diambil dari observasi, karena belum ada data perangkat.
+    final vital = item.tandaVitalTerakhir!;
+    expect(vital.sumber, TandaVitalTerakhirSumber.observasi);
+    expect((vital.tdSistolik, vital.nadi, vital.suhu, vital.saturasi), (118, 88, 38.1, 98));
+    final alat = await perawat.tandaVitalPerangkat(kunjungan.idKunjungan);
+    expect(alat.perangkat, isNull);
+    expect(alat.terkini, isNull);
+    expect(alat.tren, isEmpty);
     expect(await perawat.peringatan(), isA<List<ItemPeringatan>>());
 
     // Eir untuk keluarga pasien ICU, apa pun levelnya.

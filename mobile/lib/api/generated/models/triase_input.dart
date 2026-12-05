@@ -7,6 +7,7 @@ import 'package:json_annotation/json_annotation.dart';
 import 'hasil_lab.dart';
 import 'tanda_vital.dart';
 import 'tingkat_kesadaran.dart';
+import 'triase_input_kolom_perangkat.dart';
 
 part 'triase_input.g.dart';
 
@@ -22,6 +23,7 @@ class TriaseInput {
     this.vasopresor = false,
     this.lab,
     this.idPemindaian,
+    this.kolomPerangkat,
   });
   
   factory TriaseInput.fromJson(Map<String, Object?> json) => _$TriaseInputFromJson(json);
@@ -43,6 +45,10 @@ class TriaseInput {
   /// Hasil POST /pemindaian yang nilainya dipakai di form ini.
   @JsonKey(name: 'id_pemindaian')
   final List<String>? idPemindaian;
+
+  /// Kolom tanda vital yang diambil dari perangkat di samping bed dan tidak diubah perawat. Dipakai untuk mencatat sumber tanda vital; bed harus terpasang perangkat aktif.
+  @JsonKey(name: 'kolom_perangkat')
+  final List<TriaseInputKolomPerangkat>? kolomPerangkat;
 
   Map<String, Object?> toJson() => _$TriaseInputToJson(this);
 }

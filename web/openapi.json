@@ -745,6 +745,246 @@
         ]
       }
     },
+    "/api/v1/admin/perangkat": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Daftar perangkat di samping bed",
+        "description": "Semua perangkat, diurutkan menurut nomor bed, beserta status koneksinya.",
+        "operationId": "admin_daftar_perangkat_perangkat_get",
+        "responses": {
+          "422": {
+            "description": "Data tidak valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DaftarPerangkatResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Belum masuk, token tidak valid, atau sesi berakhir",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Akses ditolak",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAccess": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Mendaftarkan perangkat baru",
+        "description": "Server membuat kunci API yang dikirim sekali di respons. Masukkan kunci itu ke simulator atau alat. Satu bed hanya boleh dipasangi satu perangkat aktif.",
+        "operationId": "admin_tambah_perangkat_perangkat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerangkatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "422": {
+            "description": "Data tidak valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerangkatDisimpanResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Belum masuk, token tidak valid, atau sesi berakhir",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Akses ditolak",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik dengan data yang sudah ada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAccess": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/perangkat/{id_perangkat}": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Mengubah, memindahkan, menonaktifkan, atau membuat ulang kunci perangkat",
+        "description": "Hanya field yang dikirim yang diubah. nomor_bed null melepas perangkat dari bed. is_active false membuat kiriman perangkat langsung ditolak. buat_ulang_kunci true membuat kunci baru yang dikirim sekali di respons, dan kunci lama tidak berlaku lagi.",
+        "operationId": "admin_ubah_perangkat_perangkat__uuid_id_perangkat__patch",
+        "parameters": [
+          {
+            "name": "id_perangkat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "title": "Id Perangkat",
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerangkatPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "422": {
+            "description": "Data tidak valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerangkatDisimpanResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Belum masuk, token tidak valid, atau sesi berakhir",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Akses ditolak",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik dengan data yang sudah ada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAccess": []
+          }
+        ]
+      }
+    },
     "/api/v1/pasien": {
       "get": {
         "tags": [
@@ -1671,7 +1911,7 @@
           "Antrean"
         ],
         "summary": "Papan prioritas pasien ICU",
-        "description": "Semua pasien yang belum keluar ICU beserta penilaian terakhirnya, sudah diurutkan menurut prioritas penanganan: Kritis, belum dinilai, Tinggi, Sedang, Rendah; di level yang sama yang menunggu persetujuan dokter dan yang observasinya terlambat lebih dulu, lalu peluang perburukan dan skor NEWS2 tertinggi. Pasien yang sedang menjalani tindakan ditaruh paling bawah. Lama dihitung sejak observasi terakhir dan dibandingkan dengan interval observasi level tersebut.",
+        "description": "Semua pasien yang belum keluar ICU beserta penilaian terakhirnya, sudah diurutkan menurut prioritas penanganan: Kritis, belum dinilai, Tinggi, Sedang, Rendah; di level yang sama yang menunggu persetujuan dokter dan yang observasinya terlambat lebih dulu, lalu peluang perburukan dan skor NEWS2 tertinggi. Pasien yang sedang menjalani tindakan ditaruh paling bawah. Lama dihitung sejak observasi terakhir dan dibandingkan dengan interval observasi level tersebut. Bila bed terpasang perangkat, statusnya ikut dikirim beserta penilaian sementara dari median data 5 menit terakhir; pasien yang memburuk menurut perangkat diurutkan memakai level sementara itu. Angka tanda vital terakhir diambil dari median perangkat 5 menit terakhir bila ada, kalau tidak dari observasi perawat yang terakhir.",
         "operationId": "antrean_daftar_tunggu_daftar_tunggu_get",
         "responses": {
           "200": {
@@ -1734,7 +1974,7 @@
           "Antrean"
         ],
         "summary": "Peringatan persetujuan dokter, observasi terlambat, dan informasi penting Eir",
-        "description": "Penilaian awal atau kenaikan level yang belum disetujui dokter, observasi yang melewati intervalnya, dan informasi penting dari keluarga lewat Eir yang belum diikuti observasi baru. Hanya pasien yang masih di ICU.",
+        "description": "Penilaian awal atau kenaikan level yang belum disetujui dokter, observasi yang melewati intervalnya, informasi penting dari keluarga lewat Eir yang belum diikuti observasi baru, pasien yang memburuk menurut data perangkat, dan perangkat yang terputus lebih dari 2 menit. Hanya pasien yang masih di ICU.",
         "operationId": "antrean_peringatan_peringatan_get",
         "responses": {
           "200": {
@@ -2475,6 +2715,155 @@
           }
         ]
       }
+    },
+    "/api/v1/perangkat/pengukuran": {
+      "post": {
+        "tags": [
+          "Perangkat"
+        ],
+        "summary": "Mengirim pengukuran tanda vital dari perangkat",
+        "description": "Dipakai simulator atau alat di samping bed, dengan kunci API di header X-Kunci-Perangkat. Satu kiriman berisi 1-60 pengukuran dengan waktu ukur berzona waktu. Data otomatis masuk ke pasien yang menempati bed pasangan perangkat; bila bed kosong, pengukuran diabaikan. Nilai yang tidak masuk akal (misalnya saturasi di bawah 50% karena sensor lepas) dibuang dan dicatat alasannya. Data ini bukan observasi resmi; perawat tetap menyimpan observasi lewat Form Observasi. Maksimal 120 kiriman per menit per perangkat.",
+        "operationId": "perangkat_kirim_pengukuran_perangkat_pengukuran_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PengukuranRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "422": {
+            "description": "Data tidak valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PengukuranDiterimaResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Belum masuk, token tidak valid, atau sesi berakhir",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak percobaan",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kunciPerangkat": []
+          }
+        ]
+      }
+    },
+    "/api/v1/kunjungan/{id_kunjungan}/tanda-vital-perangkat": {
+      "get": {
+        "tags": [
+          "Perangkat"
+        ],
+        "summary": "Tanda vital terkini dan tren dari perangkat di bed pasien",
+        "description": "Median pengukuran 5 menit terakhir untuk mengisi Form Observasi, penilaian sementara (NEWS2 dan peluang memburuk) bila pasien sudah pernah diobservasi, dan tren per menit selama 60 menit terakhir. Kesadaran, oksigen tambahan, dan hasil lab tidak diukur perangkat, jadi tetap diisi perawat.",
+        "operationId": "perangkat_tanda_vital_perangkat_kunjungan__uuid_id_kunjungan__tanda_vital_perangkat_get",
+        "parameters": [
+          {
+            "name": "id_kunjungan",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "title": "Id Kunjungan",
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "422": {
+            "description": "Data tidak valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TandaVitalPerangkatResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Belum masuk, token tidak valid, atau sesi berakhir",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Akses ditolak",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAccess": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2947,6 +3336,211 @@
             "title": "Atur Ulang Password",
             "type": "boolean",
             "description": "true untuk membuat password sementara baru. Password dikirim sekali di respons.",
+            "default": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "DaftarPerangkatResponse": {
+        "title": "DaftarPerangkatResponse",
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "title": "Items",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PerangkatResponse"
+            }
+          }
+        }
+      },
+      "JenisPerangkat": {
+        "title": "JenisPerangkat",
+        "enum": [
+          "simulator",
+          "esp32",
+          "lainnya"
+        ],
+        "type": "string",
+        "description": "Perangkat yang mengirim tanda vital langsung ke backend (Tahap 8)."
+      },
+      "PerangkatResponse": {
+        "title": "PerangkatResponse",
+        "required": [
+          "id_perangkat",
+          "nama",
+          "jenis",
+          "nomor_bed",
+          "is_active",
+          "kunci_awalan",
+          "dibuat_pada",
+          "terakhir_terlihat",
+          "status_koneksi"
+        ],
+        "type": "object",
+        "properties": {
+          "id_perangkat": {
+            "title": "Id Perangkat",
+            "type": "string",
+            "format": "uuid"
+          },
+          "nama": {
+            "title": "Nama",
+            "type": "string"
+          },
+          "jenis": {
+            "$ref": "#/components/schemas/JenisPerangkat"
+          },
+          "nomor_bed": {
+            "title": "Nomor Bed",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "kunci_awalan": {
+            "title": "Kunci Awalan",
+            "type": "string",
+            "description": "Bagian awal kunci untuk mengenali perangkat. Kunci lengkap tidak disimpan."
+          },
+          "dibuat_pada": {
+            "title": "Dibuat Pada",
+            "type": "string",
+            "format": "date-time"
+          },
+          "terakhir_terlihat": {
+            "title": "Terakhir Terlihat",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status_koneksi": {
+            "title": "Status Koneksi",
+            "enum": [
+              "terhubung",
+              "terputus",
+              "belum_pernah"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "PerangkatDisimpanResponse": {
+        "title": "PerangkatDisimpanResponse",
+        "required": [
+          "perangkat",
+          "kunci"
+        ],
+        "type": "object",
+        "properties": {
+          "perangkat": {
+            "$ref": "#/components/schemas/PerangkatResponse"
+          },
+          "kunci": {
+            "title": "Kunci",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hanya diisi saat perangkat dibuat atau kuncinya dibuat ulang. Tidak bisa dilihat lagi."
+          }
+        }
+      },
+      "PerangkatRequest": {
+        "title": "PerangkatRequest",
+        "required": [
+          "nama"
+        ],
+        "type": "object",
+        "properties": {
+          "nama": {
+            "title": "Nama",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "jenis": {
+            "$ref": "#/components/schemas/JenisPerangkat",
+            "default": "simulator"
+          },
+          "nomor_bed": {
+            "title": "Nomor Bed",
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bed tempat perangkat dipasang. Satu bed hanya untuk satu perangkat aktif.",
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      },
+      "PerangkatPatch": {
+        "title": "PerangkatPatch",
+        "type": "object",
+        "properties": {
+          "nama": {
+            "title": "Nama",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string",
+            "default": null
+          },
+          "jenis": {
+            "$ref": "#/components/schemas/JenisPerangkat",
+            "default": null
+          },
+          "nomor_bed": {
+            "title": "Nomor Bed",
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null untuk melepas perangkat dari bed.",
+            "default": null
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean",
+            "default": null
+          },
+          "buat_ulang_kunci": {
+            "title": "Buat Ulang Kunci",
+            "type": "boolean",
+            "description": "true untuk membuat kunci baru. Kunci lama langsung tidak berlaku.",
             "default": false
           }
         },
@@ -4007,7 +4601,8 @@
         "enum": [
           "manual",
           "pemindaian",
-          "campuran"
+          "campuran",
+          "perangkat"
         ],
         "type": "string"
       },
@@ -4117,6 +4712,23 @@
               "format": "uuid"
             },
             "description": "Hasil POST /pemindaian yang nilainya dipakai di form ini."
+          },
+          "kolom_perangkat": {
+            "title": "Kolom Perangkat",
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "enum": [
+                "td_sistolik",
+                "td_diastolik",
+                "nadi",
+                "laju_napas",
+                "suhu",
+                "saturasi"
+              ],
+              "type": "string"
+            },
+            "description": "Kolom tanda vital yang diambil dari perangkat di samping bed dan tidak diubah perawat. Dipakai untuk mencatat sumber tanda vital; bed harus terpasang perangkat aktif."
           }
         },
         "additionalProperties": false,
@@ -4651,7 +5263,10 @@
           "status_tanda",
           "menunggu_validasi",
           "review_diajukan",
-          "ringkasan_eir_siap"
+          "ringkasan_eir_siap",
+          "perangkat",
+          "penilaian_perangkat",
+          "tanda_vital_terakhir"
         ],
         "type": "object",
         "properties": {
@@ -4743,9 +5358,247 @@
             "title": "Ringkasan Eir Siap",
             "type": "boolean",
             "description": "Keluarga sudah menyelesaikan sesi Eir dan ringkasannya bisa dibaca."
+          },
+          "perangkat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PerangkatBed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Perangkat aktif di bed ini, null bila tidak ada."
+          },
+          "penilaian_perangkat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PenilaianPerangkat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Penilaian sementara dari data perangkat 5 menit terakhir, null bila tidak ada data."
+          },
+          "tanda_vital_terakhir": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TandaVitalTerakhir"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Angka tanda vital untuk kartu papan; null bila belum dinilai dan tidak ada data perangkat."
           }
         },
         "description": "Satu pasien di papan prioritas ICU. Urutan daftar sudah merupakan urutan prioritas penanganan."
+      },
+      "PenilaianPerangkat": {
+        "title": "PenilaianPerangkat",
+        "required": [
+          "skor_news2",
+          "risk_level",
+          "peluang_perburukan",
+          "lebih_tinggi",
+          "waktu_data",
+          "kolom_dari_observasi"
+        ],
+        "type": "object",
+        "properties": {
+          "skor_news2": {
+            "title": "Skor News2",
+            "type": "integer"
+          },
+          "risk_level": {
+            "$ref": "#/components/schemas/RiskLevel"
+          },
+          "peluang_perburukan": {
+            "title": "Peluang Perburukan",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lebih_tinggi": {
+            "title": "Lebih Tinggi",
+            "type": "boolean",
+            "description": "true bila level sementara lebih tinggi dari level observasi terakhir."
+          },
+          "waktu_data": {
+            "title": "Waktu Data",
+            "type": "string",
+            "description": "Waktu pengukuran terbaru yang ikut dihitung.",
+            "format": "date-time"
+          },
+          "kolom_dari_observasi": {
+            "title": "Kolom Dari Observasi",
+            "type": "array",
+            "items": {
+              "enum": [
+                "td_sistolik",
+                "td_diastolik",
+                "nadi",
+                "laju_napas",
+                "suhu",
+                "saturasi"
+              ],
+              "type": "string"
+            },
+            "description": "Tanda vital yang tidak diukur perangkat sehingga diambil dari observasi terakhir."
+          }
+        },
+        "description": "Penilaian sementara dari median data perangkat 5 menit terakhir. Bukan observasi resmi.\n\nKesadaran, oksigen tambahan, hasil lab, dan tanda vital yang tidak diukur perangkat diambil dari observasi\nperawat yang terakhir. Bila levelnya lebih tinggi dari observasi terakhir, perawat diminta mengobservasi ulang."
+      },
+      "PerangkatBed": {
+        "title": "PerangkatBed",
+        "required": [
+          "id_perangkat",
+          "nama",
+          "jenis",
+          "status_koneksi",
+          "terakhir_terlihat"
+        ],
+        "type": "object",
+        "properties": {
+          "id_perangkat": {
+            "title": "Id Perangkat",
+            "type": "string",
+            "format": "uuid"
+          },
+          "nama": {
+            "title": "Nama",
+            "type": "string"
+          },
+          "jenis": {
+            "$ref": "#/components/schemas/JenisPerangkat"
+          },
+          "status_koneksi": {
+            "title": "Status Koneksi",
+            "enum": [
+              "terhubung",
+              "terputus",
+              "belum_pernah"
+            ],
+            "type": "string",
+            "description": "terputus bila tidak ada kiriman selama 2 menit; belum_pernah bila belum pernah mengirim."
+          },
+          "terakhir_terlihat": {
+            "title": "Terakhir Terlihat",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "Perangkat aktif yang dipasangkan ke bed pasien."
+      },
+      "TandaVitalTerakhir": {
+        "title": "TandaVitalTerakhir",
+        "required": [
+          "sumber",
+          "waktu",
+          "td_sistolik",
+          "td_diastolik",
+          "nadi",
+          "laju_napas",
+          "suhu",
+          "saturasi"
+        ],
+        "type": "object",
+        "properties": {
+          "sumber": {
+            "title": "Sumber",
+            "enum": [
+              "observasi",
+              "perangkat"
+            ],
+            "type": "string"
+          },
+          "waktu": {
+            "title": "Waktu",
+            "type": "string",
+            "description": "Waktu observasi, atau waktu pengukuran perangkat terbaru.",
+            "format": "date-time"
+          },
+          "td_sistolik": {
+            "title": "Td Sistolik",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "td_diastolik": {
+            "title": "Td Diastolik",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nadi": {
+            "title": "Nadi",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "laju_napas": {
+            "title": "Laju Napas",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suhu": {
+            "title": "Suhu",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "saturasi": {
+            "title": "Saturasi",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "Angka tanda vital terbaru untuk kartu papan prioritas (Tahap 9).\n\nBila ada data perangkat 5 menit terakhir, nilainya median data itu. Kolom yang tidak diukur perangkat bernilai null.\nBila tidak ada data perangkat, nilainya dari observasi perawat yang terakhir."
       },
       "TriaseTerakhir": {
         "title": "TriaseTerakhir",
@@ -4831,7 +5684,9 @@
             "enum": [
               "menunggu_persetujuan",
               "observasi_terlambat",
-              "informasi_penting_eir"
+              "informasi_penting_eir",
+              "perburukan_perangkat",
+              "perangkat_terputus"
             ],
             "type": "string"
           },
@@ -5027,7 +5882,12 @@
           "nonaktifkan_staf",
           "aktifkan_staf",
           "atur_ulang_password",
-          "registrasi_kunjungan"
+          "registrasi_kunjungan",
+          "tambah_perangkat",
+          "ubah_perangkat",
+          "nonaktifkan_perangkat",
+          "aktifkan_perangkat",
+          "buat_ulang_kunci_perangkat"
         ],
         "type": "string"
       },
@@ -5236,6 +6096,433 @@
           }
         }
       },
+      "PengukuranDiterimaResponse": {
+        "title": "PengukuranDiterimaResponse",
+        "required": [
+          "diterima",
+          "ditolak",
+          "diabaikan",
+          "nomor_bed",
+          "id_kunjungan",
+          "pesan"
+        ],
+        "type": "object",
+        "properties": {
+          "diterima": {
+            "title": "Diterima",
+            "type": "integer",
+            "description": "Pengukuran yang disimpan dan dipakai."
+          },
+          "ditolak": {
+            "title": "Ditolak",
+            "type": "integer",
+            "description": "Pengukuran yang semua nilainya tidak masuk akal atau waktunya tidak wajar."
+          },
+          "diabaikan": {
+            "title": "Diabaikan",
+            "type": "integer",
+            "description": "Pengukuran yang tidak disimpan karena bed sedang kosong."
+          },
+          "nomor_bed": {
+            "title": "Nomor Bed",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id_kunjungan": {
+            "title": "Id Kunjungan",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pesan": {
+            "title": "Pesan",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PengukuranRequest": {
+        "title": "PengukuranRequest",
+        "required": [
+          "pengukuran"
+        ],
+        "type": "object",
+        "properties": {
+          "pengukuran": {
+            "title": "Pengukuran",
+            "maxItems": 60,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemPengukuran"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ItemPengukuran": {
+        "title": "ItemPengukuran",
+        "required": [
+          "waktu_ukur"
+        ],
+        "type": "object",
+        "properties": {
+          "waktu_ukur": {
+            "title": "Waktu Ukur",
+            "type": "string",
+            "description": "Waktu pengukuran di perangkat, dengan zona waktu (ISO 8601).",
+            "format": "date-time"
+          },
+          "td_sistolik": {
+            "title": "Td Sistolik",
+            "anyOf": [
+              {
+                "maximum": 999,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "td_diastolik": {
+            "title": "Td Diastolik",
+            "anyOf": [
+              {
+                "maximum": 999,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "nadi": {
+            "title": "Nadi",
+            "anyOf": [
+              {
+                "maximum": 999,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "laju_napas": {
+            "title": "Laju Napas",
+            "anyOf": [
+              {
+                "maximum": 999,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "suhu": {
+            "title": "Suhu",
+            "anyOf": [
+              {
+                "maximum": 999.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "saturasi": {
+            "title": "Saturasi",
+            "anyOf": [
+              {
+                "maximum": 999.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "additionalProperties": false,
+        "description": "Satu pengukuran dari perangkat. Minimal satu tanda vital diisi.\n\nRentang di sini sengaja lebar supaya nilai artefak (misalnya saturasi 0 karena sensor lepas) tetap\nditerima lalu ditandai ditolak oleh server, tanpa membuat seluruh kiriman gagal."
+      },
+      "TandaVitalPerangkatResponse": {
+        "title": "TandaVitalPerangkatResponse",
+        "required": [
+          "perangkat",
+          "terkini",
+          "penilaian",
+          "tren"
+        ],
+        "type": "object",
+        "properties": {
+          "perangkat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PerangkatBed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null bila bed pasien belum dipasangi perangkat aktif."
+          },
+          "terkini": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RingkasanTandaVital"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null bila tidak ada data dalam 5 menit terakhir."
+          },
+          "penilaian": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PenilaianPerangkat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null bila tidak ada data terkini atau pasien belum pernah diobservasi perawat."
+          },
+          "tren": {
+            "title": "Tren",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitikTren"
+            },
+            "description": "Median per menit selama 60 menit terakhir, dari yang terlama."
+          }
+        }
+      },
+      "RingkasanTandaVital": {
+        "title": "RingkasanTandaVital",
+        "required": [
+          "td_sistolik",
+          "td_diastolik",
+          "nadi",
+          "laju_napas",
+          "suhu",
+          "saturasi",
+          "waktu_awal",
+          "waktu_akhir",
+          "jumlah_pengukuran"
+        ],
+        "type": "object",
+        "properties": {
+          "td_sistolik": {
+            "title": "Td Sistolik",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "td_diastolik": {
+            "title": "Td Diastolik",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nadi": {
+            "title": "Nadi",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "laju_napas": {
+            "title": "Laju Napas",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suhu": {
+            "title": "Suhu",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "saturasi": {
+            "title": "Saturasi",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waktu_awal": {
+            "title": "Waktu Awal",
+            "type": "string",
+            "format": "date-time"
+          },
+          "waktu_akhir": {
+            "title": "Waktu Akhir",
+            "type": "string",
+            "format": "date-time"
+          },
+          "jumlah_pengukuran": {
+            "title": "Jumlah Pengukuran",
+            "type": "integer"
+          }
+        },
+        "description": "Median pengukuran perangkat dalam jendela 5 menit terakhir. Kolom null berarti tidak diukur perangkat."
+      },
+      "TitikTren": {
+        "title": "TitikTren",
+        "required": [
+          "waktu",
+          "td_sistolik",
+          "td_diastolik",
+          "nadi",
+          "laju_napas",
+          "suhu",
+          "saturasi"
+        ],
+        "type": "object",
+        "properties": {
+          "waktu": {
+            "title": "Waktu",
+            "type": "string",
+            "description": "Awal menit.",
+            "format": "date-time"
+          },
+          "td_sistolik": {
+            "title": "Td Sistolik",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "td_diastolik": {
+            "title": "Td Diastolik",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nadi": {
+            "title": "Nadi",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "laju_napas": {
+            "title": "Laju Napas",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suhu": {
+            "title": "Suhu",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "saturasi": {
+            "title": "Saturasi",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "ProblemDetails": {
         "title": "ProblemDetails",
         "required": [
@@ -5338,6 +6625,11 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-Token-Eir"
+      },
+      "kunciPerangkat": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Kunci-Perangkat"
       }
     }
   },
@@ -5368,6 +6660,9 @@
     },
     {
       "name": "Eir"
+    },
+    {
+      "name": "Perangkat"
     }
   ]
 }

@@ -17,6 +17,7 @@ from app.extensions import db
 from app.models import Kunjungan, LogAudit, PemindaianAlat, Pengguna, Triase
 from app.models.enums import AksiAudit, JenisTriase, RiskLevel, StatusKunjungan, StatusValidasi, SumberTandaVital
 from app.services.konfigurasi_service import CacheKonfigurasi
+from app.services.perangkat_service import perangkat_aktif_per_bed
 from app.utils.errors import KonflikError, TidakDitemukanError, ValidasiGagalError
 from app.utils.schemas import Peringatan, TandaVital, TriaseInput
 from app.utils.waktu import WIB, hari_ini, sekarang, usia_pasien
@@ -136,6 +137,7 @@ class TriaseService:
         sebelumnya = self.observasi_terakhir(id_kunjungan)
         acuan = self.observasi_final_terakhir(id_kunjungan)
         pemindaian = self._ambil_pemindaian(data.id_pemindaian, perawat)
+        self._periksa_perangkat(kunjungan, data.kolom_perangkat)
 
         pasien = kunjungan.pasien
         tv = data.tanda_vital
@@ -161,7 +163,7 @@ class TriaseService:
             catatan=data.catatan,
             **{kolom: getattr(tv, kolom) for kolom in KOLOM_TANDA_VITAL},
             **{kolom: getattr(data.lab, kolom) for kolom in KOLOM_LAB},
-            sumber_tanda_vital=self._sumber_tanda_vital(pemindaian),
+            sumber_tanda_vital=self._sumber_tanda_vital(pemindaian, data.kolom_perangkat),
             skor_news2=hasil.news2.skor,
             peluang_perburukan=hasil.peluang,
             risk_level=hasil.risk_level,
@@ -240,11 +242,30 @@ class TriaseService:
     def _kolom_terbaca(pemindaian: PemindaianAlat) -> set[str]:
         return {kolom for kolom in pemindaian.nilai_terbaca if kolom in KOLOM_TANDA_VITAL}
 
-    def _sumber_tanda_vital(self, pemindaian: list[PemindaianAlat]) -> SumberTandaVital:
-        if not pemindaian:
+    def _sumber_tanda_vital(
+        self, pemindaian: list[PemindaianAlat], kolom_perangkat: list[str] | None = None
+    ) -> SumberTandaVital:
+        """Manual bila tidak ada kolom dari alat; pemindaian atau perangkat bila keenam kolom berasal dari satu
+        sumber itu saja; selain itu campuran."""
+        terbaca = set().union(*(self._kolom_terbaca(p) for p in pemindaian)) if pemindaian else set()
+        dari_perangkat = set(kolom_perangkat or ())
+        semua = set(KOLOM_TANDA_VITAL)
+        if not pemindaian and not dari_perangkat:
             return SumberTandaVital.MANUAL
-        terbaca = set().union(*(self._kolom_terbaca(p) for p in pemindaian))
-        return SumberTandaVital.PEMINDAIAN if terbaca >= set(KOLOM_TANDA_VITAL) else SumberTandaVital.CAMPURAN
+        if not dari_perangkat and terbaca >= semua:
+            return SumberTandaVital.PEMINDAIAN
+        if not pemindaian and dari_perangkat >= semua:
+            return SumberTandaVital.PERANGKAT
+        return SumberTandaVital.CAMPURAN
+
+    @staticmethod
+    def _periksa_perangkat(kunjungan: Kunjungan, kolom_perangkat: list[str]) -> None:
+        """Kolom dari perangkat hanya boleh dikirim bila bed pasien terpasang perangkat aktif."""
+        if not kolom_perangkat:
+            return
+        if kunjungan.nomor_bed is None or not perangkat_aktif_per_bed([kunjungan.nomor_bed]):
+            pesan = "Bed pasien ini tidak terpasang perangkat aktif, jadi tanda vital harus diisi manual."
+            raise ValidasiGagalError([{"field": "kolom_perangkat", "pesan": pesan}])
 
     def _konfirmasi_pemindaian(self, pemindaian: list[PemindaianAlat], triase: Triase, tv: TandaVital) -> None:
         # Nilai yang akhirnya dikirim perawat disimpan sebagai bahan evaluasi akurasi pembaca layar (FR-09).

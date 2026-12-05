@@ -180,6 +180,50 @@ export interface paths {
         patch: operations["admin_ubah_staf_staf__uuid_id_pengguna__patch"];
         trace?: never;
     };
+    "/api/v1/admin/perangkat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar perangkat di samping bed
+         * @description Semua perangkat, diurutkan menurut nomor bed, beserta status koneksinya.
+         */
+        get: operations["admin_daftar_perangkat_perangkat_get"];
+        put?: never;
+        /**
+         * Mendaftarkan perangkat baru
+         * @description Server membuat kunci API yang dikirim sekali di respons. Masukkan kunci itu ke simulator atau alat. Satu bed hanya boleh dipasangi satu perangkat aktif.
+         */
+        post: operations["admin_tambah_perangkat_perangkat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/perangkat/{id_perangkat}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Mengubah, memindahkan, menonaktifkan, atau membuat ulang kunci perangkat
+         * @description Hanya field yang dikirim yang diubah. nomor_bed null melepas perangkat dari bed. is_active false membuat kiriman perangkat langsung ditolak. buat_ulang_kunci true membuat kunci baru yang dikirim sekali di respons, dan kunci lama tidak berlaku lagi.
+         */
+        patch: operations["admin_ubah_perangkat_perangkat__uuid_id_perangkat__patch"];
+        trace?: never;
+    };
     "/api/v1/pasien": {
         parameters: {
             query?: never;
@@ -386,7 +430,7 @@ export interface paths {
         };
         /**
          * Papan prioritas pasien ICU
-         * @description Semua pasien yang belum keluar ICU beserta penilaian terakhirnya, sudah diurutkan menurut prioritas penanganan: Kritis, belum dinilai, Tinggi, Sedang, Rendah; di level yang sama yang menunggu persetujuan dokter dan yang observasinya terlambat lebih dulu, lalu peluang perburukan dan skor NEWS2 tertinggi. Pasien yang sedang menjalani tindakan ditaruh paling bawah. Lama dihitung sejak observasi terakhir dan dibandingkan dengan interval observasi level tersebut.
+         * @description Semua pasien yang belum keluar ICU beserta penilaian terakhirnya, sudah diurutkan menurut prioritas penanganan: Kritis, belum dinilai, Tinggi, Sedang, Rendah; di level yang sama yang menunggu persetujuan dokter dan yang observasinya terlambat lebih dulu, lalu peluang perburukan dan skor NEWS2 tertinggi. Pasien yang sedang menjalani tindakan ditaruh paling bawah. Lama dihitung sejak observasi terakhir dan dibandingkan dengan interval observasi level tersebut. Bila bed terpasang perangkat, statusnya ikut dikirim beserta penilaian sementara dari median data 5 menit terakhir; pasien yang memburuk menurut perangkat diurutkan memakai level sementara itu. Angka tanda vital terakhir diambil dari median perangkat 5 menit terakhir bila ada, kalau tidak dari observasi perawat yang terakhir.
          */
         get: operations["antrean_daftar_tunggu_daftar_tunggu_get"];
         put?: never;
@@ -406,7 +450,7 @@ export interface paths {
         };
         /**
          * Peringatan persetujuan dokter, observasi terlambat, dan informasi penting Eir
-         * @description Penilaian awal atau kenaikan level yang belum disetujui dokter, observasi yang melewati intervalnya, dan informasi penting dari keluarga lewat Eir yang belum diikuti observasi baru. Hanya pasien yang masih di ICU.
+         * @description Penilaian awal atau kenaikan level yang belum disetujui dokter, observasi yang melewati intervalnya, informasi penting dari keluarga lewat Eir yang belum diikuti observasi baru, pasien yang memburuk menurut data perangkat, dan perangkat yang terputus lebih dari 2 menit. Hanya pasien yang masih di ICU.
          */
         get: operations["antrean_peringatan_peringatan_get"];
         put?: never;
@@ -531,6 +575,46 @@ export interface paths {
          * @description Boleh dipanggil setelah minimal tujuh jawaban. Ringkasan dibuat LLM dengan JSON Schema, divalidasi, lalu disimpan untuk perawat (GET /kunjungan/{id}/ringkasan-eir). Bila Groq tidak menjawab, respons 503 dan sesi tetap berjalan sehingga bisa dicoba lagi.
          */
         post: operations["eir_selesai_eir_sesi__uuid_id_sesi__selesai_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/perangkat/pengukuran": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mengirim pengukuran tanda vital dari perangkat
+         * @description Dipakai simulator atau alat di samping bed, dengan kunci API di header X-Kunci-Perangkat. Satu kiriman berisi 1-60 pengukuran dengan waktu ukur berzona waktu. Data otomatis masuk ke pasien yang menempati bed pasangan perangkat; bila bed kosong, pengukuran diabaikan. Nilai yang tidak masuk akal (misalnya saturasi di bawah 50% karena sensor lepas) dibuang dan dicatat alasannya. Data ini bukan observasi resmi; perawat tetap menyimpan observasi lewat Form Observasi. Maksimal 120 kiriman per menit per perangkat.
+         */
+        post: operations["perangkat_kirim_pengukuran_perangkat_pengukuran_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kunjungan/{id_kunjungan}/tanda-vital-perangkat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tanda vital terkini dan tren dari perangkat di bed pasien
+         * @description Median pengukuran 5 menit terakhir untuk mengisi Form Observasi, penilaian sementara (NEWS2 dan peluang memburuk) bila pasien sudah pernah diobservasi, dan tren per menit selama 60 menit terakhir. Kesadaran, oksigen tambahan, dan hasil lab tidak diukur perangkat, jadi tetap diisi perawat.
+         */
+        get: operations["perangkat_tanda_vital_perangkat_kunjungan__uuid_id_kunjungan__tanda_vital_perangkat_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -769,6 +853,98 @@ export interface components {
              * @default false
              */
             atur_ulang_password?: boolean;
+        };
+        /** DaftarPerangkatResponse */
+        DaftarPerangkatResponse: {
+            /** Items */
+            items: components["schemas"]["PerangkatResponse"][];
+        };
+        /**
+         * JenisPerangkat
+         * @description Perangkat yang mengirim tanda vital langsung ke backend (Tahap 8).
+         * @enum {string}
+         */
+        JenisPerangkat: "simulator" | "esp32" | "lainnya";
+        /** PerangkatResponse */
+        PerangkatResponse: {
+            /**
+             * Id Perangkat
+             * Format: uuid
+             */
+            id_perangkat: string;
+            /** Nama */
+            nama: string;
+            jenis: components["schemas"]["JenisPerangkat"];
+            /** Nomor Bed */
+            nomor_bed: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Kunci Awalan
+             * @description Bagian awal kunci untuk mengenali perangkat. Kunci lengkap tidak disimpan.
+             */
+            kunci_awalan: string;
+            /**
+             * Dibuat Pada
+             * Format: date-time
+             */
+            dibuat_pada: string;
+            /** Terakhir Terlihat */
+            terakhir_terlihat: string | null;
+            /**
+             * Status Koneksi
+             * @enum {string}
+             */
+            status_koneksi: "terhubung" | "terputus" | "belum_pernah";
+        };
+        /** PerangkatDisimpanResponse */
+        PerangkatDisimpanResponse: {
+            perangkat: components["schemas"]["PerangkatResponse"];
+            /**
+             * Kunci
+             * @description Hanya diisi saat perangkat dibuat atau kuncinya dibuat ulang. Tidak bisa dilihat lagi.
+             */
+            kunci: string | null;
+        };
+        /** PerangkatRequest */
+        PerangkatRequest: {
+            /** Nama */
+            nama: string;
+            /** @default simulator */
+            jenis?: components["schemas"]["JenisPerangkat"];
+            /**
+             * Nomor Bed
+             * @description Bed tempat perangkat dipasang. Satu bed hanya untuk satu perangkat aktif.
+             * @default null
+             */
+            nomor_bed?: string | null;
+        };
+        /** PerangkatPatch */
+        PerangkatPatch: {
+            /**
+             * Nama
+             * @default null
+             */
+            nama?: string;
+            /** @default null */
+            jenis?: components["schemas"]["JenisPerangkat"];
+            /**
+             * Nomor Bed
+             * @description null untuk melepas perangkat dari bed.
+             * @default null
+             */
+            nomor_bed?: string | null;
+            /**
+             * Is Active
+             * @default null
+             */
+            is_active?: boolean;
+            /**
+             * Buat Ulang Kunci
+             * @description true untuk membuat kunci baru. Kunci lama langsung tidak berlaku.
+             * @default false
+             */
+            buat_ulang_kunci?: boolean;
         };
         /** DaftarPasienResponse */
         DaftarPasienResponse: {
@@ -1180,7 +1356,7 @@ export interface components {
          * SumberTandaVital
          * @enum {string}
          */
-        SumberTandaVital: "manual" | "pemindaian" | "campuran";
+        SumberTandaVital: "manual" | "pemindaian" | "campuran" | "perangkat";
         /** TandaVitalResponse */
         TandaVitalResponse: {
             /** Td Sistolik */
@@ -1236,6 +1412,11 @@ export interface components {
              * @description Hasil POST /pemindaian yang nilainya dipakai di form ini.
              */
             id_pemindaian?: string[];
+            /**
+             * Kolom Perangkat
+             * @description Kolom tanda vital yang diambil dari perangkat di samping bed dan tidak diubah perawat. Dipakai untuk mencatat sumber tanda vital; bed harus terpasang perangkat aktif.
+             */
+            kolom_perangkat?: ("td_sistolik" | "td_diastolik" | "nadi" | "laju_napas" | "suhu" | "saturasi")[];
         };
         /**
          * HasilLab
@@ -1476,6 +1657,96 @@ export interface components {
              * @description Keluarga sudah menyelesaikan sesi Eir dan ringkasannya bisa dibaca.
              */
             ringkasan_eir_siap: boolean;
+            /** @description Perangkat aktif di bed ini, null bila tidak ada. */
+            perangkat: components["schemas"]["PerangkatBed"] | null;
+            /** @description Penilaian sementara dari data perangkat 5 menit terakhir, null bila tidak ada data. */
+            penilaian_perangkat: components["schemas"]["PenilaianPerangkat"] | null;
+            /** @description Angka tanda vital untuk kartu papan; null bila belum dinilai dan tidak ada data perangkat. */
+            tanda_vital_terakhir: components["schemas"]["TandaVitalTerakhir"] | null;
+        };
+        /**
+         * PenilaianPerangkat
+         * @description Penilaian sementara dari median data perangkat 5 menit terakhir. Bukan observasi resmi.
+         *
+         *     Kesadaran, oksigen tambahan, hasil lab, dan tanda vital yang tidak diukur perangkat diambil dari observasi
+         *     perawat yang terakhir. Bila levelnya lebih tinggi dari observasi terakhir, perawat diminta mengobservasi ulang.
+         */
+        PenilaianPerangkat: {
+            /** Skor News2 */
+            skor_news2: number;
+            risk_level: components["schemas"]["RiskLevel"];
+            /** Peluang Perburukan */
+            peluang_perburukan: number | null;
+            /**
+             * Lebih Tinggi
+             * @description true bila level sementara lebih tinggi dari level observasi terakhir.
+             */
+            lebih_tinggi: boolean;
+            /**
+             * Waktu Data
+             * Format: date-time
+             * @description Waktu pengukuran terbaru yang ikut dihitung.
+             */
+            waktu_data: string;
+            /**
+             * Kolom Dari Observasi
+             * @description Tanda vital yang tidak diukur perangkat sehingga diambil dari observasi terakhir.
+             */
+            kolom_dari_observasi: ("td_sistolik" | "td_diastolik" | "nadi" | "laju_napas" | "suhu" | "saturasi")[];
+        };
+        /**
+         * PerangkatBed
+         * @description Perangkat aktif yang dipasangkan ke bed pasien.
+         */
+        PerangkatBed: {
+            /**
+             * Id Perangkat
+             * Format: uuid
+             */
+            id_perangkat: string;
+            /** Nama */
+            nama: string;
+            jenis: components["schemas"]["JenisPerangkat"];
+            /**
+             * Status Koneksi
+             * @description terputus bila tidak ada kiriman selama 2 menit; belum_pernah bila belum pernah mengirim.
+             * @enum {string}
+             */
+            status_koneksi: "terhubung" | "terputus" | "belum_pernah";
+            /** Terakhir Terlihat */
+            terakhir_terlihat: string | null;
+        };
+        /**
+         * TandaVitalTerakhir
+         * @description Angka tanda vital terbaru untuk kartu papan prioritas (Tahap 9).
+         *
+         *     Bila ada data perangkat 5 menit terakhir, nilainya median data itu. Kolom yang tidak diukur perangkat bernilai null.
+         *     Bila tidak ada data perangkat, nilainya dari observasi perawat yang terakhir.
+         */
+        TandaVitalTerakhir: {
+            /**
+             * Sumber
+             * @enum {string}
+             */
+            sumber: "observasi" | "perangkat";
+            /**
+             * Waktu
+             * Format: date-time
+             * @description Waktu observasi, atau waktu pengukuran perangkat terbaru.
+             */
+            waktu: string;
+            /** Td Sistolik */
+            td_sistolik: number | null;
+            /** Td Diastolik */
+            td_diastolik: number | null;
+            /** Nadi */
+            nadi: number | null;
+            /** Laju Napas */
+            laju_napas: number | null;
+            /** Suhu */
+            suhu: number | null;
+            /** Saturasi */
+            saturasi: number | null;
         };
         /** TriaseTerakhir */
         TriaseTerakhir: {
@@ -1508,7 +1779,7 @@ export interface components {
              * Jenis
              * @enum {string}
              */
-            jenis: "menunggu_persetujuan" | "observasi_terlambat" | "informasi_penting_eir";
+            jenis: "menunggu_persetujuan" | "observasi_terlambat" | "informasi_penting_eir" | "perburukan_perangkat" | "perangkat_terputus";
             /**
              * Id Kunjungan
              * Format: uuid
@@ -1587,7 +1858,7 @@ export interface components {
          * AksiAudit
          * @enum {string}
          */
-        AksiAudit: "setujui" | "koreksi" | "ajukan_review" | "ubah_konfigurasi" | "tambah_staf" | "ubah_staf" | "nonaktifkan_staf" | "aktifkan_staf" | "atur_ulang_password" | "registrasi_kunjungan";
+        AksiAudit: "setujui" | "koreksi" | "ajukan_review" | "ubah_konfigurasi" | "tambah_staf" | "ubah_staf" | "nonaktifkan_staf" | "aktifkan_staf" | "atur_ulang_password" | "registrasi_kunjungan" | "tambah_perangkat" | "ubah_perangkat" | "nonaktifkan_perangkat" | "aktifkan_perangkat" | "buat_ulang_kunci_perangkat";
         /** ItemLogAudit */
         ItemLogAudit: {
             /**
@@ -1675,6 +1946,145 @@ export interface components {
              * @description Rekaman suara (webm, ogg, mp3, m4a, atau wav, maksimal 5 MB).
              */
             berkas: string;
+        };
+        /** PengukuranDiterimaResponse */
+        PengukuranDiterimaResponse: {
+            /**
+             * Diterima
+             * @description Pengukuran yang disimpan dan dipakai.
+             */
+            diterima: number;
+            /**
+             * Ditolak
+             * @description Pengukuran yang semua nilainya tidak masuk akal atau waktunya tidak wajar.
+             */
+            ditolak: number;
+            /**
+             * Diabaikan
+             * @description Pengukuran yang tidak disimpan karena bed sedang kosong.
+             */
+            diabaikan: number;
+            /** Nomor Bed */
+            nomor_bed: string | null;
+            /** Id Kunjungan */
+            id_kunjungan: string | null;
+            /** Pesan */
+            pesan: string | null;
+        };
+        /** PengukuranRequest */
+        PengukuranRequest: {
+            /** Pengukuran */
+            pengukuran: components["schemas"]["ItemPengukuran"][];
+        };
+        /**
+         * ItemPengukuran
+         * @description Satu pengukuran dari perangkat. Minimal satu tanda vital diisi.
+         *
+         *     Rentang di sini sengaja lebar supaya nilai artefak (misalnya saturasi 0 karena sensor lepas) tetap
+         *     diterima lalu ditandai ditolak oleh server, tanpa membuat seluruh kiriman gagal.
+         */
+        ItemPengukuran: {
+            /**
+             * Waktu Ukur
+             * Format: date-time
+             * @description Waktu pengukuran di perangkat, dengan zona waktu (ISO 8601).
+             */
+            waktu_ukur: string;
+            /**
+             * Td Sistolik
+             * @default null
+             */
+            td_sistolik?: number | null;
+            /**
+             * Td Diastolik
+             * @default null
+             */
+            td_diastolik?: number | null;
+            /**
+             * Nadi
+             * @default null
+             */
+            nadi?: number | null;
+            /**
+             * Laju Napas
+             * @default null
+             */
+            laju_napas?: number | null;
+            /**
+             * Suhu
+             * @default null
+             */
+            suhu?: number | string | null;
+            /**
+             * Saturasi
+             * @default null
+             */
+            saturasi?: number | string | null;
+        };
+        /** TandaVitalPerangkatResponse */
+        TandaVitalPerangkatResponse: {
+            /** @description null bila bed pasien belum dipasangi perangkat aktif. */
+            perangkat: components["schemas"]["PerangkatBed"] | null;
+            /** @description null bila tidak ada data dalam 5 menit terakhir. */
+            terkini: components["schemas"]["RingkasanTandaVital"] | null;
+            /** @description null bila tidak ada data terkini atau pasien belum pernah diobservasi perawat. */
+            penilaian: components["schemas"]["PenilaianPerangkat"] | null;
+            /**
+             * Tren
+             * @description Median per menit selama 60 menit terakhir, dari yang terlama.
+             */
+            tren: components["schemas"]["TitikTren"][];
+        };
+        /**
+         * RingkasanTandaVital
+         * @description Median pengukuran perangkat dalam jendela 5 menit terakhir. Kolom null berarti tidak diukur perangkat.
+         */
+        RingkasanTandaVital: {
+            /** Td Sistolik */
+            td_sistolik: number | null;
+            /** Td Diastolik */
+            td_diastolik: number | null;
+            /** Nadi */
+            nadi: number | null;
+            /** Laju Napas */
+            laju_napas: number | null;
+            /** Suhu */
+            suhu: number | null;
+            /** Saturasi */
+            saturasi: number | null;
+            /**
+             * Waktu Awal
+             * Format: date-time
+             */
+            waktu_awal: string;
+            /**
+             * Waktu Akhir
+             * Format: date-time
+             */
+            waktu_akhir: string;
+            /** Jumlah Pengukuran */
+            jumlah_pengukuran: number;
+        };
+        /** TitikTren */
+        TitikTren: {
+            /**
+             * Waktu
+             * Format: date-time
+             * @description Awal menit.
+             */
+            waktu: string;
+            /** Td Sistolik */
+            td_sistolik: number | null;
+            /** Td Diastolik */
+            td_diastolik: number | null;
+            /** Nadi */
+            nadi: number | null;
+            /** Laju Napas */
+            laju_napas: number | null;
+            /** Suhu */
+            suhu: number | null;
+            /** Saturasi */
+            saturasi: number | null;
         };
         /**
          * ProblemDetails
@@ -2218,6 +2628,184 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StafDisimpanResponse"];
+                };
+            };
+            /** @description Belum masuk, token tidak valid, atau sesi berakhir */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Akses ditolak */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Data tidak ditemukan */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflik dengan data yang sudah ada */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Data tidak valid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    admin_daftar_perangkat_perangkat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DaftarPerangkatResponse"];
+                };
+            };
+            /** @description Belum masuk, token tidak valid, atau sesi berakhir */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Akses ditolak */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Data tidak valid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    admin_tambah_perangkat_perangkat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerangkatRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerangkatDisimpanResponse"];
+                };
+            };
+            /** @description Belum masuk, token tidak valid, atau sesi berakhir */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Akses ditolak */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflik dengan data yang sudah ada */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Data tidak valid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    admin_ubah_perangkat_perangkat__uuid_id_perangkat__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id_perangkat: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerangkatPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerangkatDisimpanResponse"];
                 };
             };
             /** @description Belum masuk, token tidak valid, atau sesi berakhir */
@@ -3393,6 +3981,115 @@ export interface operations {
             };
             /** @description Layanan pendukung sedang tidak tersedia */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    perangkat_kirim_pengukuran_perangkat_pengukuran_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PengukuranRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PengukuranDiterimaResponse"];
+                };
+            };
+            /** @description Belum masuk, token tidak valid, atau sesi berakhir */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Data tidak valid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Terlalu banyak percobaan */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    perangkat_tanda_vital_perangkat_kunjungan__uuid_id_kunjungan__tanda_vital_perangkat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id_kunjungan: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TandaVitalPerangkatResponse"];
+                };
+            };
+            /** @description Belum masuk, token tidak valid, atau sesi berakhir */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Akses ditolak */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Data tidak ditemukan */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Data tidak valid */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

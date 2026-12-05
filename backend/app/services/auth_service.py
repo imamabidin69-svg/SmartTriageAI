@@ -48,7 +48,7 @@ class AuthService:
         if not pengguna.cek_password(password):
             raise KredensialSalahError("Periksa kembali email dan password Anda.")
         if not pengguna.is_active:
-            raise AkunNonaktifError("Akun ini sudah dinonaktifkan. Hubungi admin IGD.")
+            raise AkunNonaktifError("Akun ini sudah dinonaktifkan. Hubungi admin ICU.")
         return pengguna
 
     @staticmethod

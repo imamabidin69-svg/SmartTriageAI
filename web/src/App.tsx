@@ -6,6 +6,7 @@ import { HalamanGantiPassword } from "@/halaman/GantiPassword";
 import { HalamanLogAudit } from "@/halaman/LogAudit";
 import { HalamanLogin } from "@/halaman/Login";
 import { HalamanPengaturan } from "@/halaman/Pengaturan";
+import { HalamanPerangkat } from "@/halaman/Perangkat";
 import { HalamanRekap } from "@/halaman/Rekap";
 import { HalamanStaf } from "@/halaman/Staf";
 import { HalamanTidakDitemukan } from "@/halaman/TidakDitemukan";
@@ -20,6 +21,7 @@ export const ruteAplikasi = [
     children: [
       { index: true, element: <Navigate to="/staf" replace /> },
       { path: "/staf", element: <HalamanStaf /> },
+      { path: "/perangkat", element: <HalamanPerangkat /> },
       { path: "/pengaturan", element: <HalamanPengaturan /> },
       { path: "/rekap", element: <HalamanRekap /> },
       { path: "/log-audit", element: <HalamanLogAudit /> },

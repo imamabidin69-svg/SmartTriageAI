@@ -1,4 +1,4 @@
-"""Migrasi 0001 dan 0002: naik-turun-naik, kesesuaian dengan model, nilai ENUM, dan hak akses role aplikasi."""
+"""Migrasi 0001-0003: naik-turun-naik, kesesuaian dengan model, nilai ENUM, dan hak akses role aplikasi."""
 
 from decimal import Decimal
 
@@ -17,6 +17,8 @@ from app.models import KONFIGURASI_BAWAAN, Konfigurasi, LogAudit
 from app.models.enums import SEMUA_TIPE_ENUM, AksiAudit, Peran, StatusValidasi
 
 TABEL_PDM = {"pengguna", "pasien", "kunjungan", "triase", "pemindaian_alat", "sesi_eir", "log_audit", "konfigurasi"}
+TABEL_PERANGKAT = {"perangkat", "pengukuran_perangkat"}
+ENUM_PERANGKAT = {"jenis_perangkat", "status_pengukuran"}
 
 
 @pytest.fixture
@@ -45,13 +47,30 @@ def test_migrasi_naik_turun_naik(konfigurasi_app, url_db_sementara):
     with aplikasi.app_context():
         upgrade()
         tabel, tipe = _isi_skema(url_db_sementara)
-        assert tabel == TABEL_PDM | {"alembic_version"}
+        assert tabel == TABEL_PDM | TABEL_PERANGKAT | {"alembic_version"}
         assert tipe == nama_enum
+        _isi_data_perangkat(url_db_sementara)
+
+        # 0003 turun: tabel perangkat hilang, nilai ENUM perangkat dibuang, datanya dipetakan ke nilai lama.
+        downgrade(revision="0002")
+        tabel, tipe = _isi_skema(url_db_sementara)
+        assert tabel == TABEL_PDM | {"alembic_version"}
+        assert tipe == nama_enum - ENUM_PERANGKAT
+        mesin = sa.create_engine(url_db_sementara)
+        with mesin.connect() as koneksi:
+            sumber = koneksi.scalars(sa.text("SELECT unnest(enum_range(NULL::sumber_tanda_vital))::text")).all()
+            aksi = koneksi.scalars(sa.text("SELECT unnest(enum_range(NULL::aksi_audit))::text")).all()
+            log = koneksi.execute(sa.text("SELECT aksi::text, catatan FROM log_audit")).all()
+        mesin.dispose()
+        assert "perangkat" not in sumber
+        assert not [a for a in aksi if a.endswith("perangkat")]
+        assert [tuple(b) for b in log] == [("ubah_konfigurasi", "perangkat uji")]
+        upgrade()
 
         # 0002 turun ke skema IGD: tipe kategori_keluhan kembali dan status tercatat hilang.
         downgrade(revision="0001")
         tabel, tipe = _isi_skema(url_db_sementara)
-        assert tipe == nama_enum | {"kategori_keluhan"}
+        assert tipe == (nama_enum - ENUM_PERANGKAT) | {"kategori_keluhan"}
         mesin = sa.create_engine(url_db_sementara)
         with mesin.connect() as koneksi:
             status = koneksi.scalars(sa.text("SELECT unnest(enum_range(NULL::status_validasi))::text")).all()
@@ -67,8 +86,32 @@ def test_migrasi_naik_turun_naik(konfigurasi_app, url_db_sementara):
         assert tipe == set()
 
         upgrade()
-        assert _isi_skema(url_db_sementara)[0] == TABEL_PDM | {"alembic_version"}
+        assert _isi_skema(url_db_sementara)[0] == TABEL_PDM | TABEL_PERANGKAT | {"alembic_version"}
         db.engine.dispose()
+
+
+def _isi_data_perangkat(url: str) -> None:
+    """Data yang memakai nilai ENUM baru, supaya downgrade 0003 diuji dengan isi, bukan tabel kosong."""
+    mesin = sa.create_engine(url)
+    with mesin.begin() as koneksi:
+        id_admin = koneksi.scalar(
+            sa.text(
+                "INSERT INTO pengguna (nama, email, password_hash, peran) "
+                "VALUES ('Admin', 'admin-migrasi@smarttriage.demo', 'x', 'admin') RETURNING id_pengguna"
+            )
+        )
+        koneksi.execute(
+            sa.text("INSERT INTO log_audit (id_aktor, aksi, catatan) VALUES (:a, 'tambah_perangkat', 'perangkat uji')"),
+            {"a": id_admin},
+        )
+        koneksi.execute(
+            sa.text(
+                "INSERT INTO perangkat (nama, jenis, nomor_bed, kunci_awalan, kunci_hash, dibuat_oleh) "
+                "VALUES ('Simulator', 'simulator', 'ICU-1', 'abcd1234', :h, :a)"
+            ),
+            {"h": "0" * 64, "a": id_admin},
+        )
+    mesin.dispose()
 
 
 def test_skema_basis_data_sama_dengan_model(app):

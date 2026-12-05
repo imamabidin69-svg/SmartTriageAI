@@ -10,6 +10,7 @@ import 'clients/kunjungan_client.dart';
 import 'clients/triase_client.dart';
 import 'clients/pemindaian_client.dart';
 import 'clients/antrean_client.dart';
+import 'clients/perangkat_client.dart';
 
 /// SmartTriage AI API `v1.0.0`
 class KlienApiDasar {
@@ -30,6 +31,7 @@ class KlienApiDasar {
   TriaseClient? _triase;
   PemindaianClient? _pemindaian;
   AntreanClient? _antrean;
+  PerangkatClient? _perangkat;
 
   AutentikasiClient get autentikasi => _autentikasi ??= AutentikasiClient(_dio, baseUrl: _baseUrl);
 
@@ -42,4 +44,6 @@ class KlienApiDasar {
   PemindaianClient get pemindaian => _pemindaian ??= PemindaianClient(_dio, baseUrl: _baseUrl);
 
   AntreanClient get antrean => _antrean ??= AntreanClient(_dio, baseUrl: _baseUrl);
+
+  PerangkatClient get perangkat => _perangkat ??= PerangkatClient(_dio, baseUrl: _baseUrl);
 }

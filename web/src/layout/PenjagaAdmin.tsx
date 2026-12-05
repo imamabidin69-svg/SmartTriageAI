@@ -1,7 +1,8 @@
 import { Navigate, useLocation } from "react-router";
 import { useSaya } from "@/api/admin";
-import { pesanError } from "@/api/klien";
+import { ProblemError, pesanError, TIPE } from "@/api/klien";
 import { Alert } from "@/components/ui/alert";
+import { Ilustrasi } from "@/components/ui/ilustrasi";
 import { Memuat } from "@/components/ui/memuat";
 import { LayoutAdmin } from "./LayoutAdmin";
 
@@ -15,8 +16,10 @@ export function PenjagaAdmin() {
 
   if (saya.isPending) return <Memuat teks="Memeriksa sesi..." />;
   if (saya.isError) {
+    const terputus = saya.error instanceof ProblemError && saya.error.tipe === TIPE.TIDAK_TERHUBUNG;
     return (
       <div className="mx-auto max-w-md p-8">
+        {terputus ? <Ilustrasi nama="koneksi_putus" lebar={180} className="mx-auto mb-4" /> : null}
         <Alert jenis="galat" judul="Sesi tidak dapat diperiksa">
           {pesanError(saya.error)}
         </Alert>

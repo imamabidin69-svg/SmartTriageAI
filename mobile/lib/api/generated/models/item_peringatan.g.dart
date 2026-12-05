@@ -36,6 +36,8 @@ const _$ItemPeringatanJenisEnumMap = {
   ItemPeringatanJenis.menungguPersetujuan: 'menunggu_persetujuan',
   ItemPeringatanJenis.observasiTerlambat: 'observasi_terlambat',
   ItemPeringatanJenis.informasiPentingEir: 'informasi_penting_eir',
+  ItemPeringatanJenis.perburukanPerangkat: 'perburukan_perangkat',
+  ItemPeringatanJenis.perangkatTerputus: 'perangkat_terputus',
   ItemPeringatanJenis.$unknown: r'$unknown',
 };
 

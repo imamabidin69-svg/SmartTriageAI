@@ -1,22 +1,31 @@
-"""Perintah CLI tambahan. Jalankan dengan: flask seed-demo [--dengan-pasien]"""
+"""Perintah CLI tambahan.
 
+- flask seed-demo [--dengan-pasien]: akun demo tiga peran dan 8 pasien ICU simulasi.
+- flask seed-perangkat: 8 perangkat simulator untuk bed ICU-1 sampai ICU-8, kuncinya ditulis ke berkas lokal.
+- flask bersihkan-pengukuran: menghapus pengukuran perangkat yang lebih lama dari 7 hari.
+"""
+
+import json
 import os
 from datetime import timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import click
-from flask import Flask
+from flask import Flask, current_app
 from flask.cli import with_appcontext
 from sqlalchemy import select
 
 from app.ai.registry import model_registry
 from app.extensions import db
-from app.models import Kunjungan, Pasien, Pengguna
-from app.models.enums import JenisKelamin, Peran, TingkatKesadaran
+from app.models import Kunjungan, Pasien, Pengguna, Perangkat
+from app.models.enums import JenisKelamin, JenisPerangkat, Peran, TingkatKesadaran
 from app.services.konfigurasi_service import cache_konfigurasi
+from app.services.perangkat_service import PerangkatService, hapus_pengukuran_lama
 from app.services.triase_service import TriaseService
 from app.services.validasi_service import ValidasiService
-from app.utils.schemas import TriaseInput, ValidasiRequest
+from app.utils.errors import KonflikError
+from app.utils.schemas import PerangkatPatch, PerangkatRequest, TriaseInput, ValidasiRequest
 from app.utils.waktu import sekarang
 
 PANJANG_MINIMAL_PASSWORD = 8
@@ -28,6 +37,7 @@ AKUN_DEMO = (
     (Peran.PERAWAT, "Ns. Ratna Wijaya", "perawat@smarttriage.demo", "SEED_PASSWORD_PERAWAT"),
     (Peran.DOKTER, "dr. Bagus Kurniawan", "dokter@smarttriage.demo", "SEED_PASSWORD_DOKTER"),
 )
+EMAIL_ADMIN_DEMO = "admin@smarttriage.demo"
 EMAIL_PERAWAT_DEMO = "perawat@smarttriage.demo"
 EMAIL_DOKTER_DEMO = "dokter@smarttriage.demo"
 
@@ -211,5 +221,64 @@ def seed_demo(dengan_pasien: bool) -> None:
         _isi_pasien_simulasi()
 
 
+# Perangkat simulator untuk delapan bed ICU di data simulasi. Kuncinya ditulis ke berkas yang diabaikan git.
+BED_SIMULASI = tuple(f"ICU-{i}" for i in range(1, 9))
+
+
+def berkas_kunci_bawaan() -> Path:
+    return Path(current_app.root_path).parent / "simulator" / "perangkat-demo.json"
+
+
+@click.command("seed-perangkat")
+@click.option(
+    "--keluaran",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="Berkas JSON berisi kunci perangkat. Bawaan: backend/simulator/perangkat-demo.json.",
+)
+@with_appcontext
+def seed_perangkat(keluaran: Path | None) -> None:
+    """Membuat 8 perangkat simulator, atau membuat ulang kuncinya bila sudah ada, lalu menulis kuncinya."""
+    admin = db.session.scalar(select(Pengguna).where(Pengguna.email == EMAIL_ADMIN_DEMO))
+    if admin is None:
+        raise click.ClickException("Akun admin demo belum ada. Jalankan flask seed-demo lebih dulu.")
+    service = PerangkatService()
+    hasil = []
+    for bed in BED_SIMULASI:
+        nama = f"Simulator {bed}"
+        lama = db.session.scalar(
+            select(Perangkat).where(Perangkat.nama == nama, Perangkat.jenis == JenisPerangkat.SIMULATOR)
+        )
+        try:
+            if lama is None:
+                perangkat, kunci = service.tambah(PerangkatRequest(nama=nama, nomor_bed=bed), admin)
+                click.echo(f"Perangkat {nama} dibuat.")
+            else:
+                patch = PerangkatPatch(nomor_bed=bed, is_active=True, buat_ulang_kunci=True)
+                perangkat, kunci = service.ubah(lama.id_perangkat, patch, admin)
+                click.echo(f"Kunci perangkat {nama} dibuat ulang.")
+        except KonflikError as galat:
+            click.echo(f"Lewati {nama}: {galat.detail}")
+            continue
+        hasil.append({"nomor_bed": bed, "nama": perangkat.nama, "kunci": kunci})
+
+    tujuan = keluaran or berkas_kunci_bawaan()
+    tujuan.parent.mkdir(parents=True, exist_ok=True)
+    tujuan.write_text(json.dumps({"perangkat": hasil}, indent=2) + "\n", encoding="utf-8")
+    click.echo(f"Kunci {len(hasil)} perangkat ditulis ke {tujuan}. Berkas ini rahasia; jangan di-commit.")
+
+
+@click.command("bersihkan-pengukuran")
+@click.option("--hari", type=click.IntRange(min=1), default=None, help="Umur data yang disimpan. Bawaan: 7 hari.")
+@with_appcontext
+def bersihkan_pengukuran(hari: int | None) -> None:
+    """Menghapus pengukuran perangkat yang lebih lama dari batas umur simpan."""
+    umur = hari or int(current_app.config["UMUR_SIMPAN_PENGUKURAN_HARI"])
+    jumlah = hapus_pengukuran_lama(umur, sekarang())
+    click.echo(f"{jumlah} pengukuran yang lebih lama dari {umur} hari dihapus.")
+
+
 def daftarkan_perintah(app: Flask) -> None:
     app.cli.add_command(seed_demo)
+    app.cli.add_command(seed_perangkat)
+    app.cli.add_command(bersihkan_pengukuran)

@@ -26,6 +26,7 @@ from app.models.enums import (
     AksiAudit,
     JenisAlat,
     JenisKelamin,
+    JenisPerangkat,
     JenisTriase,
     PengisiEir,
     Peran,
@@ -277,6 +278,20 @@ def _tanpa_duplikat(nilai: list[uuid.UUID]) -> list[uuid.UUID]:
     return nilai
 
 
+KolomTandaVital = Literal["td_sistolik", "td_diastolik", "nadi", "laju_napas", "suhu", "saturasi"]
+
+
+def _null_jadi_daftar_kosong(nilai: Any) -> Any:
+    """Klien lama atau klien hasil generate bisa mengirim null untuk daftar yang tidak diisi."""
+    return [] if nilai is None else nilai
+
+
+def _kolom_tanpa_duplikat(nilai: list[str]) -> list[str]:
+    if len(set(nilai)) != len(nilai):
+        raise PydanticCustomError("kustom_duplikat", "Nama kolom tidak boleh dikirim lebih dari sekali.")
+    return nilai
+
+
 class TandaVital(SkemaDasar):
     """Batas di sini adalah nilai yang mungkin dicatat (sama dengan CHECK di basis data).
 
@@ -324,6 +339,18 @@ class TriaseInput(SkemaDasar):
     catatan: Annotated[Teks(0, 500) | None, BeforeValidator(_kosong_jadi_none)] = None
     id_pemindaian: Annotated[list[uuid.UUID], Field(max_length=4), AfterValidator(_tanpa_duplikat)] = Field(
         default_factory=list, description="Hasil POST /pemindaian yang nilainya dipakai di form ini."
+    )
+    kolom_perangkat: Annotated[
+        list[KolomTandaVital],
+        Field(max_length=6),
+        BeforeValidator(_null_jadi_daftar_kosong),
+        AfterValidator(_kolom_tanpa_duplikat),
+    ] = Field(
+        default_factory=list,
+        description=(
+            "Kolom tanda vital yang diambil dari perangkat di samping bed dan tidak diubah perawat. "
+            "Dipakai untuk mencatat sumber tanda vital; bed harus terpasang perangkat aktif."
+        ),
     )
 
 
@@ -496,6 +523,175 @@ class ValidasiRequest(SkemaDasar):
         return nilai
 
 
+# ---------------------------------------------------------------- perangkat di samping bed (Tahap 8)
+
+
+class PerangkatBed(BaseModel):
+    """Perangkat aktif yang dipasangkan ke bed pasien."""
+
+    id_perangkat: uuid.UUID
+    nama: str
+    jenis: JenisPerangkat
+    status_koneksi: Literal["terhubung", "terputus", "belum_pernah"] = Field(
+        description="terputus bila tidak ada kiriman selama 2 menit; belum_pernah bila belum pernah mengirim."
+    )
+    terakhir_terlihat: datetime | None
+
+
+class PenilaianPerangkat(BaseModel):
+    """Penilaian sementara dari median data perangkat 5 menit terakhir. Bukan observasi resmi.
+
+    Kesadaran, oksigen tambahan, hasil lab, dan tanda vital yang tidak diukur perangkat diambil dari observasi
+    perawat yang terakhir. Bila levelnya lebih tinggi dari observasi terakhir, perawat diminta mengobservasi ulang.
+    """
+
+    skor_news2: int
+    risk_level: RiskLevel
+    peluang_perburukan: float | None
+    lebih_tinggi: bool = Field(description="true bila level sementara lebih tinggi dari level observasi terakhir.")
+    waktu_data: datetime = Field(description="Waktu pengukuran terbaru yang ikut dihitung.")
+    kolom_dari_observasi: list[KolomTandaVital] = Field(
+        description="Tanda vital yang tidak diukur perangkat sehingga diambil dari observasi terakhir."
+    )
+
+
+class RingkasanTandaVital(BaseModel):
+    """Median pengukuran perangkat dalam jendela 5 menit terakhir. Kolom null berarti tidak diukur perangkat."""
+
+    td_sistolik: int | None
+    td_diastolik: int | None
+    nadi: int | None
+    laju_napas: int | None
+    suhu: float | None
+    saturasi: float | None
+    waktu_awal: datetime
+    waktu_akhir: datetime
+    jumlah_pengukuran: int
+
+
+class TitikTren(BaseModel):
+    waktu: datetime = Field(description="Awal menit.")
+    td_sistolik: int | None
+    td_diastolik: int | None
+    nadi: int | None
+    laju_napas: int | None
+    suhu: float | None
+    saturasi: float | None
+
+
+class TandaVitalPerangkatResponse(BaseModel):
+    perangkat: PerangkatBed | None = Field(description="null bila bed pasien belum dipasangi perangkat aktif.")
+    terkini: RingkasanTandaVital | None = Field(description="null bila tidak ada data dalam 5 menit terakhir.")
+    penilaian: PenilaianPerangkat | None = Field(
+        description="null bila tidak ada data terkini atau pasien belum pernah diobservasi perawat."
+    )
+    tren: list[TitikTren] = Field(description="Median per menit selama 60 menit terakhir, dari yang terlama.")
+
+
+AngkaPerangkat = Annotated[int, Field(ge=0, le=999)]
+DesimalPerangkat = Annotated[Decimal, Field(ge=0, le=999), AfterValidator(_satu_desimal)]
+
+
+class ItemPengukuran(SkemaDasar):
+    """Satu pengukuran dari perangkat. Minimal satu tanda vital diisi.
+
+    Rentang di sini sengaja lebar supaya nilai artefak (misalnya saturasi 0 karena sensor lepas) tetap
+    diterima lalu ditandai ditolak oleh server, tanpa membuat seluruh kiriman gagal.
+    """
+
+    waktu_ukur: datetime = Field(description="Waktu pengukuran di perangkat, dengan zona waktu (ISO 8601).")
+    td_sistolik: AngkaPerangkat | None = None
+    td_diastolik: AngkaPerangkat | None = None
+    nadi: AngkaPerangkat | None = None
+    laju_napas: AngkaPerangkat | None = None
+    suhu: DesimalPerangkat | None = None
+    saturasi: DesimalPerangkat | None = None
+
+    @field_validator("waktu_ukur")
+    @classmethod
+    def _wajib_zona_waktu(cls, nilai: datetime) -> datetime:
+        if nilai.tzinfo is None or nilai.utcoffset() is None:
+            raise PydanticCustomError("kustom_zona_waktu", "Waktu ukur wajib memakai zona waktu, misalnya +07:00.")
+        return nilai
+
+    @model_validator(mode="after")
+    def _minimal_satu_nilai(self) -> "ItemPengukuran":
+        if all(
+            getattr(self, k) is None for k in ("td_sistolik", "td_diastolik", "nadi", "laju_napas", "suhu", "saturasi")
+        ):
+            raise PydanticCustomError("kustom_kosong", "Isi minimal satu tanda vital.")
+        return self
+
+
+class PengukuranRequest(SkemaDasar):
+    pengukuran: Annotated[list[ItemPengukuran], Field(min_length=1, max_length=60)]
+
+
+class PengukuranDiterimaResponse(BaseModel):
+    diterima: int = Field(description="Pengukuran yang disimpan dan dipakai.")
+    ditolak: int = Field(description="Pengukuran yang semua nilainya tidak masuk akal atau waktunya tidak wajar.")
+    diabaikan: int = Field(description="Pengukuran yang tidak disimpan karena bed sedang kosong.")
+    nomor_bed: str | None
+    id_kunjungan: uuid.UUID | None
+    pesan: str | None
+
+
+NamaPerangkat = Annotated[Teks(1, 60), AfterValidator(_rapikan_spasi)]
+
+
+class PerangkatRequest(SkemaDasar):
+    nama: NamaPerangkat
+    jenis: JenisPerangkat = JenisPerangkat.SIMULATOR
+    nomor_bed: Annotated[NomorBed | None, BeforeValidator(_kosong_jadi_none)] = Field(
+        default=None, description="Bed tempat perangkat dipasang. Satu bed hanya untuk satu perangkat aktif."
+    )
+
+
+class PerangkatPatch(SkemaDasar):
+    nama: NamaPerangkat = Field(default=None)
+    jenis: JenisPerangkat = Field(default=None)
+    nomor_bed: Annotated[NomorBed | None, BeforeValidator(_kosong_jadi_none)] = Field(
+        default=None, description="null untuk melepas perangkat dari bed."
+    )
+    is_active: bool = Field(default=None)
+    buat_ulang_kunci: bool = Field(
+        default=False, description="true untuk membuat kunci baru. Kunci lama langsung tidak berlaku."
+    )
+
+    @model_validator(mode="after")
+    def _minimal_satu_field(self) -> "PerangkatPatch":
+        if not self.model_fields_set:
+            raise PydanticCustomError("kustom_kosong", "Isi minimal satu data perangkat yang ingin diubah.")
+        return self
+
+
+class PerangkatPath(BaseModel):
+    id_perangkat: uuid.UUID
+
+
+class PerangkatResponse(BaseModel):
+    id_perangkat: uuid.UUID
+    nama: str
+    jenis: JenisPerangkat
+    nomor_bed: str | None
+    is_active: bool
+    kunci_awalan: str = Field(description="Bagian awal kunci untuk mengenali perangkat. Kunci lengkap tidak disimpan.")
+    dibuat_pada: datetime
+    terakhir_terlihat: datetime | None
+    status_koneksi: Literal["terhubung", "terputus", "belum_pernah"]
+
+
+class PerangkatDisimpanResponse(BaseModel):
+    perangkat: PerangkatResponse
+    kunci: str | None = Field(
+        description="Hanya diisi saat perangkat dibuat atau kuncinya dibuat ulang. Tidak bisa dilihat lagi."
+    )
+
+
+class DaftarPerangkatResponse(BaseModel):
+    items: list[PerangkatResponse]
+
+
 # ---------------------------------------------------------------- status kunjungan dan antrean (FR-07)
 
 
@@ -524,6 +720,23 @@ class TriaseTerakhir(BaseModel):
     waktu_triase: datetime
 
 
+class TandaVitalTerakhir(BaseModel):
+    """Angka tanda vital terbaru untuk kartu papan prioritas (Tahap 9).
+
+    Bila ada data perangkat 5 menit terakhir, nilainya median data itu. Kolom yang tidak diukur perangkat bernilai null.
+    Bila tidak ada data perangkat, nilainya dari observasi perawat yang terakhir.
+    """
+
+    sumber: Literal["observasi", "perangkat"]
+    waktu: datetime = Field(description="Waktu observasi, atau waktu pengukuran perangkat terbaru.")
+    td_sistolik: int | None
+    td_diastolik: int | None
+    nadi: int | None
+    laju_napas: int | None
+    suhu: float | None
+    saturasi: float | None
+
+
 class ItemDaftarTunggu(BaseModel):
     """Satu pasien di papan prioritas ICU. Urutan daftar sudah merupakan urutan prioritas penanganan."""
 
@@ -540,6 +753,13 @@ class ItemDaftarTunggu(BaseModel):
     menunggu_validasi: bool = Field(description="Ada penilaian awal atau kenaikan level yang belum disetujui dokter.")
     review_diajukan: bool
     ringkasan_eir_siap: bool = Field(description="Keluarga sudah menyelesaikan sesi Eir dan ringkasannya bisa dibaca.")
+    perangkat: PerangkatBed | None = Field(description="Perangkat aktif di bed ini, null bila tidak ada.")
+    penilaian_perangkat: PenilaianPerangkat | None = Field(
+        description="Penilaian sementara dari data perangkat 5 menit terakhir, null bila tidak ada data."
+    )
+    tanda_vital_terakhir: TandaVitalTerakhir | None = Field(
+        description="Angka tanda vital untuk kartu papan; null bila belum dinilai dan tidak ada data perangkat."
+    )
 
 
 class DaftarTungguResponse(BaseModel):
@@ -553,7 +773,13 @@ class PasienPeringatan(BaseModel):
 
 
 class ItemPeringatan(BaseModel):
-    jenis: Literal["menunggu_persetujuan", "observasi_terlambat", "informasi_penting_eir"]
+    jenis: Literal[
+        "menunggu_persetujuan",
+        "observasi_terlambat",
+        "informasi_penting_eir",
+        "perburukan_perangkat",
+        "perangkat_terputus",
+    ]
     id_kunjungan: uuid.UUID
     id_triase: uuid.UUID | None
     id_sesi: uuid.UUID | None

@@ -6,6 +6,8 @@ SKEMA_KEAMANAN = {
     "cookieRefresh": {"type": "apiKey", "in": "cookie", "name": "refresh_token_cookie"},
     # Pasien dan keluarga tidak punya akun; Eir memakai token sesi dari POST /eir/sesi (Desain 7.1).
     "tokenEir": {"type": "apiKey", "in": "header", "name": "X-Token-Eir"},
+    # Perangkat di samping bed memakai kunci API dari halaman Perangkat di web admin (Tahap 8).
+    "kunciPerangkat": {"type": "apiKey", "in": "header", "name": "X-Kunci-Perangkat"},
 }
 
 # Endpoint terlindungi menerima token dari header (Flutter) atau cookie (web admin).

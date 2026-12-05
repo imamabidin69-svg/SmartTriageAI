@@ -100,6 +100,15 @@ class RepositoriApi {
   Future<RiwayatResponse> riwayat(String idPasien, {String? kursor}) =>
       _jalankan(() => _api.triase.triaseRiwayatPasienPasienUuidIdPasienRiwayatGet(idPasien: idPasien, kursor: kursor));
 
+  // ------------------------------------------------------------ perangkat di samping bed (Tahap 8)
+
+  /// Median tanda vital 5 menit terakhir, penilaian sementara, dan tren 60 menit dari perangkat di bed pasien.
+  Future<TandaVitalPerangkatResponse> tandaVitalPerangkat(String idKunjungan) => _jalankan(
+    () => _api.perangkat.perangkatTandaVitalPerangkatKunjunganUuidIdKunjunganTandaVitalPerangkatGet(
+      idKunjungan: idKunjungan,
+    ),
+  );
+
   /// Mengirim foto layar alat. Foto hanya diproses di memori server lalu dibuang (FR-04).
   Future<HasilPemindaianResponse> pindai(JenisAlat alat, File foto) =>
       _jalankan(() => _api.pemindaian.pemindaianPindaiPemindaianPost(jenisAlat: alat, berkas: foto));

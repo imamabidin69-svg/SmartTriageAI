@@ -196,6 +196,26 @@ class FallbackClassifier(Classifier):
         return HasilPenilaian(news2=news2, model=model)
 
 
+def peluang_banyak(model: ModelPerburukan | None, daftar: list[DataObservasi]) -> list[float | None]:
+    """Peluang perburukan untuk banyak observasi sekaligus, tanpa SHAP.
+
+    Dipakai penilaian sementara dari data perangkat untuk semua bed dalam satu panggilan model. Bila model
+    tidak ada atau error, semua hasil None sehingga penilaian sementara memakai NEWS2 saja.
+    """
+    if model is None or not daftar:
+        return [None] * len(daftar)
+    try:
+        import pandas as pd
+
+        tabel = pd.DataFrame([data.baris_model() for data in daftar], columns=list(FITUR_MODEL))
+        hasil = model.rf.predict_proba(model.prep.transform(tabel))[:, 1]
+    except Exception:
+        # Sengaja menangkap semua error: penilaian sementara tetap keluar lewat NEWS2.
+        logger.warning("Model perburukan gagal untuk penilaian sementara, memakai NEWS2 saja.", exc_info=True)
+        return [None] * len(daftar)
+    return [float(p) for p in hasil]
+
+
 def buat_klasifikator(model: ModelPerburukan | None, ambang: AmbangNews2) -> FallbackClassifier:
     utama = RandomForestClassifier(model) if model is not None else None
     return FallbackClassifier(utama=utama, cadangan=RuleBasedClassifier(ambang))

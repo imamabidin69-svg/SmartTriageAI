@@ -1,6 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
-import type { Konfigurasi, Pengguna, Rekap, Staf } from "@/api/tipe";
+import type { Konfigurasi, Pengguna, Perangkat, Rekap, Staf } from "@/api/tipe";
 
 export const API = "/api/v1";
 
@@ -29,6 +29,42 @@ export const DAFTAR_STAF: Staf[] = [
     peran: "dokter",
     is_active: false,
     created_at: "2026-10-03T02:00:00+00:00",
+  },
+];
+
+export const DAFTAR_PERANGKAT: Perangkat[] = [
+  {
+    id_perangkat: "d0000000-0000-4000-8000-000000000001",
+    nama: "Simulator ICU-1",
+    jenis: "simulator",
+    nomor_bed: "ICU-1",
+    is_active: true,
+    kunci_awalan: "1a2b3c4d",
+    dibuat_pada: "2026-11-12T01:00:00+00:00",
+    terakhir_terlihat: "2026-11-12T05:00:00+00:00",
+    status_koneksi: "terhubung",
+  },
+  {
+    id_perangkat: "d0000000-0000-4000-8000-000000000002",
+    nama: "ESP32 ICU-2",
+    jenis: "esp32",
+    nomor_bed: "ICU-2",
+    is_active: true,
+    kunci_awalan: "5e6f7a8b",
+    dibuat_pada: "2026-11-12T01:00:00+00:00",
+    terakhir_terlihat: "2026-11-12T04:00:00+00:00",
+    status_koneksi: "terputus",
+  },
+  {
+    id_perangkat: "d0000000-0000-4000-8000-000000000003",
+    nama: "Cadangan",
+    jenis: "lainnya",
+    nomor_bed: null,
+    is_active: false,
+    kunci_awalan: "9c0d1e2f",
+    dibuat_pada: "2026-11-12T01:00:00+00:00",
+    terakhir_terlihat: null,
+    status_koneksi: "belum_pernah",
   },
 ];
 
@@ -67,6 +103,7 @@ export const handlerBawaan = [
   http.get(`${API}/auth/me`, () => HttpResponse.json(ADMIN)),
   http.post(`${API}/auth/logout`, () => new HttpResponse(null, { status: 204 })),
   http.get(`${API}/admin/staf`, () => HttpResponse.json({ items: DAFTAR_STAF })),
+  http.get(`${API}/admin/perangkat`, () => HttpResponse.json({ items: DAFTAR_PERANGKAT })),
   http.get(`${API}/admin/konfigurasi`, () => HttpResponse.json(KONFIGURASI)),
   http.get(`${API}/health`, () =>
     HttpResponse.json({

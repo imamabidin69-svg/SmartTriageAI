@@ -109,6 +109,16 @@ class Config:
     UKURAN_MAKS_SUARA = 5 * 1024 * 1024
     UKURAN_MAKS_REQUEST_SUARA = UKURAN_MAKS_SUARA + 64 * 1024
 
+    # Perangkat di samping bed (Tahap 8). Satu perangkat mengirim paling banyak 120 request per menit.
+    BATAS_PENGUKURAN_PERANGKAT = "120 per 1 minute"
+    # Penilaian sementara memakai median pengukuran 5 menit terakhir, dan tren dibuat per menit selama 60 menit.
+    JENDELA_RINGKASAN_MENIT = 5
+    JENDELA_TREN_MENIT = 60
+    # Perangkat dianggap terputus bila tidak mengirim apa pun selama 2 menit.
+    BATAS_PERANGKAT_TERPUTUS_DETIK = 120
+    # Pengukuran mentah disimpan 7 hari, lalu dihapus dengan flask bersihkan-pengukuran.
+    UMUR_SIMPAN_PENGUKURAN_HARI = 7
+
     # Hasil build aplikasi web React (folder web/ di root repo) yang disajikan SpaRoute.
     WEB_DIST_PATH = str(DIREKTORI_BACKEND.parent / "web" / "dist")
 

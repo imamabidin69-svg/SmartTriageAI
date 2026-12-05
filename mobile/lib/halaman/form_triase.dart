@@ -8,10 +8,15 @@ import 'package:go_router/go_router.dart';
 import '../api/galat_api.dart';
 import '../api/generated/models/hasil_lab.dart';
 import '../api/generated/models/jenis_alat.dart';
+import '../api/generated/models/perangkat_bed_status_koneksi.dart';
+import '../api/generated/models/ringkasan_tanda_vital.dart';
 import '../api/generated/models/tanda_vital.dart';
+import '../api/generated/models/tanda_vital_perangkat_response.dart';
 import '../api/generated/models/tingkat_kesadaran.dart';
 import '../api/generated/models/triase_input.dart';
+import '../api/generated/models/triase_input_kolom_perangkat.dart';
 import '../komponen/umum.dart';
+import '../komponen/visual.dart';
 import '../rute.dart';
 import '../state/antrean.dart';
 import '../state/penyedia.dart';
@@ -21,9 +26,9 @@ import '../util/label.dart';
 import '../util/validasi.dart';
 import 'pemindaian.dart';
 
-/// Form Observasi ICU (pengganti Form Triase SKPL Tabel 7.1 no. 4): tanda vital (bisa dipindai dari bedside
-/// monitor), kesadaran AVPU, oksigen tambahan, hasil lab opsional, alat bantu, dan catatan. Tombol Nilai prioritas
-/// mengirim observasi lalu membuka Hasil Penilaian.
+/// Form Observasi ICU (pengganti Form Triase SKPL Tabel 7.1 no. 4): tanda vital (bisa diambil dari perangkat di
+/// samping bed atau dipindai dari foto layar alat), kesadaran AVPU, oksigen tambahan, hasil lab opsional, alat
+/// bantu, dan catatan. Tombol Nilai prioritas mengirim observasi lalu membuka Hasil Penilaian.
 class HalamanFormTriase extends ConsumerStatefulWidget {
   const HalamanFormTriase({super.key, required this.idKunjungan, this.info});
 
@@ -49,6 +54,12 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
   final _dariFoto = <String, (JenisAlat, String)>{};
   final _idPemindaian = <String>[];
 
+  /// Kolom yang angkanya dari perangkat di samping bed beserta teks yang diisikan. Hilang bila perawat mengubahnya.
+  final _dariPerangkat = <String, String>{};
+  TandaVitalPerangkatResponse? _perangkat;
+  bool _memuatPerangkat = false;
+  String? _pesanPerangkat;
+
   bool _sibuk = false;
   bool _sudahDicoba = false;
   GalatApi? _galat;
@@ -60,8 +71,49 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
       pengendali.addListener(() {
         final asal = _dariFoto[kolom];
         if (asal != null && asal.$2 != pengendali.text) setState(() => _dariFoto.remove(kolom));
+        final dariAlat = _dariPerangkat[kolom];
+        if (dariAlat != null && dariAlat != pengendali.text) setState(() => _dariPerangkat.remove(kolom));
       });
     }
+    unawaited(_muatPerangkat());
+  }
+
+  /// Membaca perangkat di bed pasien. Gagal dibaca tidak mengganggu form; tombolnya saja yang tidak muncul.
+  Future<TandaVitalPerangkatResponse?> _muatPerangkat() async {
+    try {
+      final hasil = await ref.read(repositoriProvider).tandaVitalPerangkat(widget.idKunjungan);
+      if (mounted) setState(() => _perangkat = hasil);
+      return hasil;
+    } on GalatApi {
+      return null;
+    }
+  }
+
+  /// Mengisi tanda vital dari median data perangkat 5 menit terakhir. Data dibaca ulang supaya yang terbaru.
+  Future<void> _ambilDariPerangkat() async {
+    setState(() {
+      _memuatPerangkat = true;
+      _pesanPerangkat = null;
+    });
+    final hasil = await _muatPerangkat();
+    if (!mounted) return;
+    final terkini = hasil?.terkini;
+    setState(() {
+      _memuatPerangkat = false;
+      if (hasil == null) {
+        _pesanPerangkat = 'Data perangkat tidak bisa dibaca. Isi tanda vital secara manual.';
+      } else if (terkini == null) {
+        _pesanPerangkat = 'Belum ada data perangkat dalam 5 menit terakhir. Periksa sensornya atau isi manual.';
+      } else {
+        for (final MapEntry(key: kolom, value: nilai) in nilaiRingkasan(terkini).entries) {
+          if (nilai == null) continue;
+          final teks = angka(nilai);
+          _dariFoto.remove(kolom);
+          _tandaVital[kolom]!.text = teks;
+          _dariPerangkat[kolom] = teks;
+        }
+      }
+    });
   }
 
   @override
@@ -127,6 +179,7 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
       vasopresor: _vasopresor,
       catatan: catatan.isEmpty ? null : catatan,
       idPemindaian: List.of(_idPemindaian),
+      kolomPerangkat: [for (final kolom in _dariPerangkat.keys) TriaseInputKolomPerangkat.fromJson(kolom)],
     );
     try {
       final detail = await ref.read(repositoriProvider).buatTriase(widget.idKunjungan, data);
@@ -265,6 +318,7 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
 
   Widget _kartuTandaVital() {
     final jumlahFoto = _dariFoto.length;
+    final jumlahPerangkat = _dariPerangkat.length;
     return KartuBagian(
       judul: 'Tanda vital',
       aksi: OutlinedButton.icon(
@@ -280,6 +334,14 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_perangkat?.perangkat != null) ...[_barisPerangkat(), const SizedBox(height: 14)],
+          if (jumlahPerangkat > 0) ...[
+            KotakPesan(
+              '$jumlahPerangkat nilai diambil dari perangkat (median 5 menit terakhir). Periksa sebelum menyimpan.',
+              jenis: JenisPesan.info,
+            ),
+            const SizedBox(height: 14),
+          ],
           if (jumlahFoto > 0) ...[
             KotakPesan('$jumlahFoto nilai dibaca dari foto. Periksa sebelum menyimpan.', jenis: JenisPesan.info),
             const SizedBox(height: 14),
@@ -301,11 +363,75 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
     );
   }
 
+  /// Perangkat di bed pasien, waktu data terakhirnya, dan tombol untuk mengisi tanda vital dari datanya.
+  Widget _barisPerangkat() {
+    final data = _perangkat!;
+    final alat = data.perangkat!;
+    final terkini = data.terkini;
+    final keterangan = terkini == null
+        ? 'Belum ada data dalam 5 menit terakhir'
+        : 'Data terakhir ${jamWib(terkini.waktuAkhir)} · ${terkini.jumlahPengukuran} pengukuran';
+    final putus = alat.statusKoneksi != PerangkatBedStatusKoneksi.terhubung;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            // Tahap 9: ikon monitor di lingkaran, hijau bila terhubung dan oranye bila terputus.
+            Container(
+              width: 42,
+              height: 42,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: putus ? Warna.waspadaMuda : Warna.detakMuda),
+              child: putus
+                  ? const Icon(Icons.sensors_off, color: Warna.waspada, size: 22)
+                  : const IkonMedis(JenisIkonMedis.perangkat, ukuran: 26, warna: Warna.detakTua),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(alat.nama, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      if (!putus) const GarisDetak(),
+                    ],
+                  ),
+                  Text(
+                    '${labelStatusKoneksi(alat.statusKoneksi)} · $keterangan',
+                    style: const TextStyle(color: Warna.teksRedup, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const ValueKey('ambil-perangkat'),
+          onPressed: _sibuk || _memuatPerangkat ? null : _ambilDariPerangkat,
+          icon: _memuatPerangkat
+              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.download_outlined, size: 20),
+          label: const Text('Ambil dari perangkat'),
+        ),
+        if (_pesanPerangkat != null) ...[
+          const SizedBox(height: 8),
+          KotakPesan(_pesanPerangkat!, jenis: JenisPesan.peringatan),
+        ],
+      ],
+    );
+  }
+
   Widget _kolomTandaVital(String kolom) {
     final asal = _dariFoto[kolom];
+    final dariAlat = _dariPerangkat.containsKey(kolom);
     final desimal = kolomDesimal.contains(kolom);
-    // Nilai dari foto diberi latar biru muda dan keterangan alatnya, sampai perawat mengubah angkanya.
-    final biru = asal != null
+    // Nilai dari foto atau perangkat diberi latar biru muda dan keterangan asalnya, sampai perawat mengubah angkanya.
+    final biru = asal != null || dariAlat
         ? OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
             borderSide: const BorderSide(color: Warna.utamaGaris, width: 1.5),
@@ -320,10 +446,20 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
       style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
       decoration: InputDecoration(
         labelText: labelPendekTandaVital[kolom],
+        // Tahap 9: ikon tanda vital di depan angka, supaya kolom dikenali tanpa membaca labelnya.
+        prefixIcon: Padding(
+          padding: const EdgeInsets.only(left: 10, right: 6),
+          child: IkonMedis(ikonTandaVital(kolom)),
+        ),
+        prefixIconConstraints: const BoxConstraints(minWidth: 38, minHeight: 24),
         suffixText: satuanTandaVital[kolom],
-        fillColor: asal != null ? Warna.utamaMuda : Colors.white,
+        fillColor: biru != null ? Warna.utamaMuda : Colors.white,
         enabledBorder: biru,
-        helperText: asal == null ? ' ' : 'dari ${labelAlat(asal.$1).toLowerCase()}',
+        helperText: asal != null
+            ? 'dari ${labelAlat(asal.$1).toLowerCase()}'
+            : dariAlat
+            ? 'dari perangkat'
+            : ' ',
         helperStyle: const TextStyle(color: Warna.utama, fontWeight: FontWeight.w700),
         errorText: _galat?.field('tanda_vital.$kolom'),
         errorMaxLines: 2,
@@ -386,7 +522,13 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
           if (kesadaranKosong || galat?.field('tingkat_kesadaran') != null)
             _pesanWajib(galat?.field('tingkat_kesadaran') ?? 'Pilih tingkat kesadaran.'),
           const SizedBox(height: 20),
-          const Text('Oksigen tambahan', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Row(
+            children: [
+              IkonMedis(JenisIkonMedis.oksigen, ukuran: 24),
+              SizedBox(width: 6),
+              Text('Oksigen tambahan', style: TextStyle(fontWeight: FontWeight.w700)),
+            ],
+          ),
           const Text(
             'Nasal kanul, masker, HFNC, atau ventilator. Menambah 2 poin NEWS2.',
             style: TextStyle(color: Warna.teksRedup, fontSize: 13),
@@ -468,6 +610,7 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
           SwitchListTile(
             key: const ValueKey('ventilator'),
             contentPadding: EdgeInsets.zero,
+            secondary: const IkonMedis(JenisIkonMedis.ventilator, ukuran: 26),
             title: const Text('Memakai ventilator'),
             value: _ventilator,
             onChanged: (nilai) => setState(() => _ventilator = nilai),
@@ -475,6 +618,7 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
           SwitchListTile(
             key: const ValueKey('vasopresor'),
             contentPadding: EdgeInsets.zero,
+            secondary: const IkonMedis(JenisIkonMedis.vasopresor, ukuran: 26),
             title: const Text('Mendapat vasopresor'),
             value: _vasopresor,
             onChanged: (nilai) => setState(() => _vasopresor = nilai),
@@ -498,3 +642,13 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
     );
   }
 }
+
+/// Nilai ringkasan perangkat per kolom tanda vital, dengan nama kolom yang sama seperti di form.
+Map<String, num?> nilaiRingkasan(RingkasanTandaVital r) => {
+  'td_sistolik': r.tdSistolik,
+  'td_diastolik': r.tdDiastolik,
+  'nadi': r.nadi,
+  'saturasi': r.saturasi,
+  'suhu': r.suhu,
+  'laju_napas': r.lajuNapas,
+};

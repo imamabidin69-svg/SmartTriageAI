@@ -25,6 +25,34 @@ describe("Halaman Rekap", () => {
     expect(screen.getAllByRole("row")).toHaveLength(5);
   });
 
+  it("kotak angka berikon, tabel per level dengan bentuk level dan batang jumlah (Tahap 9)", async () => {
+    const { container } = renderRute("/rekap");
+    await screen.findByText("142");
+    expect(container.querySelectorAll("tbody svg[data-level]")).toHaveLength(4);
+    const lebar = (level: string) =>
+      Number.parseFloat(container.querySelector<HTMLElement>(`[data-batang="${level}"]`)?.style.width ?? "");
+    // Batang diskalakan terhadap level terbanyak (Sedang, 54 penilaian).
+    expect(lebar("sedang")).toBe(100);
+    expect(lebar("kritis")).toBeCloseTo((8 / 54) * 100);
+    expect(lebar("rendah")).toBeCloseTo((50 / 54) * 100);
+    // Empat kotak angka, masing-masing dengan ikon medis yang disembunyikan dari pembaca layar.
+    expect(container.querySelectorAll('svg[viewBox="0 0 48 48"][aria-hidden="true"]')).toHaveLength(4);
+  });
+
+  it("batang kosong bila belum ada penilaian", async () => {
+    server.use(
+      http.get(`${API}/rekap`, () =>
+        HttpResponse.json({ ...REKAP, total_triase: 0, per_level: {}, rata_tunggu_menit: {} }),
+      ),
+    );
+    const { container } = renderRute("/rekap");
+    await screen.findByText("Per level prioritas");
+    await waitFor(() => expect(container.querySelectorAll("[data-batang]")).toHaveLength(4));
+    for (const batang of container.querySelectorAll<HTMLElement>("[data-batang]")) {
+      expect(batang.style.width).toBe("0%");
+    }
+  });
+
   it("memuat rentang baru dan menolak rentang terbalik", async () => {
     const diminta: string[] = [];
     server.use(

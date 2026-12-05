@@ -95,8 +95,31 @@ describe("Penjaga halaman admin", () => {
 
   it("server bermasalah saat memeriksa sesi", async () => {
     server.use(http.get(`${API}/auth/me`, () => problem(500, { title: "Terjadi kesalahan pada server" })));
-    renderRute("/staf");
+    const { container } = renderRute("/staf");
     expect(await screen.findByText("Sesi tidak dapat diperiksa")).toBeInTheDocument();
+    // Ilustrasi koneksi terputus hanya untuk gangguan jaringan (Tahap 9).
+    expect(container.querySelector("[data-ilustrasi]")).toBeNull();
+  });
+
+  it("server tidak terjangkau saat memeriksa sesi menampilkan ilustrasi koneksi terputus", async () => {
+    server.use(http.get(`${API}/auth/me`, () => HttpResponse.error()));
+    const { container } = renderRute("/staf");
+    expect(await screen.findByText("Sesi tidak dapat diperiksa")).toBeInTheDocument();
+    expect(container.querySelector('[data-ilustrasi="koneksi_putus"]')).not.toBeNull();
+  });
+
+  it("panel ilustrasi, cara kerja sistem, dan nama unit ICU (Tahap 9)", async () => {
+    const { container } = renderRute("/login");
+    expect(await screen.findByText("Unit Perawatan Intensif")).toBeInTheDocument();
+    expect(screen.queryByText(/Gawat Darurat/)).not.toBeInTheDocument();
+    for (const teks of [
+      "NEWS2 dan model AI menilai setiap observasi",
+      "Tanda vital langsung dari perangkat di samping bed",
+      "Keputusan akhir tetap di tangan dokter",
+    ]) {
+      expect(screen.getByText(teks)).toBeInTheDocument();
+    }
+    expect(container.querySelector('[data-ilustrasi="masuk"]')).not.toBeNull();
   });
 });
 
@@ -135,7 +158,8 @@ describe("Layout admin", () => {
   });
 
   it("alamat yang tidak ada menampilkan halaman tidak ditemukan", async () => {
-    renderRute("/tidak-ada");
+    const { container } = renderRute("/tidak-ada");
     expect(await screen.findByText("Halaman tidak ditemukan")).toBeInTheDocument();
+    expect(container.querySelector('[data-ilustrasi="tidak_ditemukan"]')).not.toBeNull();
   });
 });

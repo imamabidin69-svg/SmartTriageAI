@@ -294,5 +294,10 @@ def data_nyata(url_db: dict[str, str]) -> Iterator[None]:
     mesin = sa.create_engine(url_db["migrasi"])
     with mesin.begin() as koneksi:
         koneksi.execute(sa.text("SET LOCAL lock_timeout = '10s'"))
-        koneksi.execute(sa.text("TRUNCATE log_audit, pemindaian_alat, sesi_eir, triase, kunjungan, pasien, pengguna"))
+        koneksi.execute(
+            sa.text(
+                "TRUNCATE log_audit, pemindaian_alat, sesi_eir, pengukuran_perangkat, perangkat, triase, kunjungan, "
+                "pasien, pengguna"
+            )
+        )
     mesin.dispose()

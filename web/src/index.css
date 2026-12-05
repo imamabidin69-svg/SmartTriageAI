@@ -27,6 +27,10 @@
   --color-waspada: #8a4b00;
   --color-waspada-garis: #e0a100;
 
+  /* Koral hanya untuk halaman Eir (keluarga pasien), supaya terasa lebih hangat. */
+  --color-koral: #ee8a6a;
+  --color-koral-muda: #fff4ee;
+
   --color-kritis: #c62828;
   --color-tinggi: #e8590c;
   --color-sedang: #e0a100;

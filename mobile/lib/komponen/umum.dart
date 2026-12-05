@@ -4,9 +4,11 @@ import '../api/galat_api.dart';
 import '../api/generated/models/risk_level.dart';
 import '../tema.dart';
 import '../util/label.dart';
+import 'visual.dart';
 
 /// Penanda risk level. Hanya Kritis yang berlatar merah penuh supaya pasien paling gawat langsung menonjol;
-/// level lain cukup kotak kecil berwarna dan teks, jadi level tetap terbaca tanpa mengandalkan warna.
+/// level lain cukup bentuk kecil berwarna dan teks. Bentuknya berbeda per level (Tahap 9), jadi level tetap
+/// terbaca tanpa mengandalkan warna.
 class LencanaRisiko extends StatelessWidget {
   const LencanaRisiko(this.level, {super.key, this.besar = false});
 
@@ -31,7 +33,7 @@ class LencanaRisiko extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _Kotak(warna: Colors.white, sisi: besar ? 12 : 7),
+            BentukLevel(level, ukuran: besar ? 20 : 15, terbalik: true),
             SizedBox(width: besar ? 10 : 6),
             label,
           ],
@@ -41,7 +43,7 @@ class LencanaRisiko extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Kotak(warna: Warna.level(level), sisi: besar ? 18 : 11),
+        BentukLevel(level, ukuran: besar ? 24 : 15),
         SizedBox(width: besar ? 10 : 6),
         label,
       ],
@@ -49,7 +51,7 @@ class LencanaRisiko extends StatelessWidget {
   }
 }
 
-/// Penanda pasien yang belum dinilai: kotak kosong abu-abu, tanpa warna level.
+/// Penanda pasien yang belum dinilai: lingkaran putus-putus abu-abu, tanpa warna level.
 class LencanaBelumTriase extends StatelessWidget {
   const LencanaBelumTriase({super.key});
 
@@ -58,7 +60,7 @@ class LencanaBelumTriase extends StatelessWidget {
     return const Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Kotak(warna: Warna.belum, sisi: 11, kosong: true),
+        BentukLevel(null, ukuran: 15),
         SizedBox(width: 6),
         Text(
           'Belum dinilai',
@@ -69,41 +71,24 @@ class LencanaBelumTriase extends StatelessWidget {
   }
 }
 
-class _Kotak extends StatelessWidget {
-  const _Kotak({required this.warna, required this.sisi, this.kosong = false});
-
-  final Color warna;
-  final double sisi;
-  final bool kosong;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: sisi,
-      height: sisi,
-      decoration: BoxDecoration(
-        color: kosong ? null : warna,
-        border: kosong ? Border.all(color: warna, width: 2) : null,
-        borderRadius: BorderRadius.circular(2),
-      ),
-    );
-  }
-}
-
 /// Keterangan singkat berikon tanpa latar, misalnya "Observasi terlambat" atau "Ringkasan Eir siap".
 class Tanda extends StatelessWidget {
-  const Tanda(this.teks, {super.key, required this.warna, required this.ikon});
+  const Tanda(this.teks, {super.key, required this.warna, this.ikon, this.penanda})
+    : assert(ikon != null || penanda != null, 'Tanda butuh ikon atau penanda');
 
   final String teks;
   final Color warna;
-  final IconData ikon;
+  final IconData? ikon;
+
+  /// Pengganti ikon, misalnya garis detak untuk perangkat yang terhubung.
+  final Widget? penanda;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(ikon, size: 18, color: warna),
+        penanda ?? Icon(ikon, size: 18, color: warna),
         const SizedBox(width: 4),
         Flexible(
           child: Text(
@@ -176,7 +161,8 @@ class KotakPesan extends StatelessWidget {
   }
 }
 
-/// Tampilan saat data gagal dimuat, dengan tombol untuk mencoba lagi.
+/// Tampilan saat data gagal dimuat, dengan tombol untuk mencoba lagi. Bila server tidak bisa dihubungi,
+/// ditambah ilustrasi koneksi terputus (Tahap 9).
 class TampilanGalat extends StatelessWidget {
   const TampilanGalat(this.galat, {super.key, required this.cobaLagi});
 
@@ -192,6 +178,10 @@ class TampilanGalat extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (GalatApi.dari(galat).jaringan) ...[
+              const Center(child: Ilustrasi(JenisIlustrasi.koneksiPutus, lebar: 180)),
+              const SizedBox(height: 16),
+            ],
             KotakPesan(GalatApi.dari(galat).pesan),
             const SizedBox(height: 16),
             OutlinedButton.icon(onPressed: cobaLagi, icon: const Icon(Icons.refresh), label: const Text('Coba lagi')),

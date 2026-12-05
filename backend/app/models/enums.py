@@ -55,6 +55,7 @@ class SumberTandaVital(StrEnum):
     MANUAL = "manual"
     PEMINDAIAN = "pemindaian"
     CAMPURAN = "campuran"
+    PERANGKAT = "perangkat"
 
 
 class RiskLevel(StrEnum):
@@ -89,6 +90,19 @@ class PengisiEir(StrEnum):
     KELUARGA = "keluarga"
 
 
+class JenisPerangkat(StrEnum):
+    """Perangkat yang mengirim tanda vital langsung ke backend (Tahap 8)."""
+
+    SIMULATOR = "simulator"
+    ESP32 = "esp32"
+    LAINNYA = "lainnya"
+
+
+class StatusPengukuran(StrEnum):
+    DITERIMA = "diterima"
+    DITOLAK = "ditolak"
+
+
 class StatusSesiEir(StrEnum):
     BERJALAN = "berjalan"
     SELESAI = "selesai"
@@ -106,6 +120,11 @@ class AksiAudit(StrEnum):
     AKTIFKAN_STAF = "aktifkan_staf"
     ATUR_ULANG_PASSWORD = "atur_ulang_password"  # noqa: S105 (nama aksi audit, bukan password)
     REGISTRASI_KUNJUNGAN = "registrasi_kunjungan"
+    TAMBAH_PERANGKAT = "tambah_perangkat"
+    UBAH_PERANGKAT = "ubah_perangkat"
+    NONAKTIFKAN_PERANGKAT = "nonaktifkan_perangkat"
+    AKTIFKAN_PERANGKAT = "aktifkan_perangkat"
+    BUAT_ULANG_KUNCI_PERANGKAT = "buat_ulang_kunci_perangkat"
 
 
 def _nilai_enum(kelas: type[StrEnum]) -> list[str]:
@@ -130,6 +149,8 @@ JENIS_ALAT = _tipe_enum(JenisAlat, "jenis_alat")
 PENGISI_EIR = _tipe_enum(PengisiEir, "pengisi_eir")
 STATUS_SESI_EIR = _tipe_enum(StatusSesiEir, "status_sesi_eir")
 AKSI_AUDIT = _tipe_enum(AksiAudit, "aksi_audit")
+JENIS_PERANGKAT = _tipe_enum(JenisPerangkat, "jenis_perangkat")
+STATUS_PENGUKURAN = _tipe_enum(StatusPengukuran, "status_pengukuran")
 
 SEMUA_TIPE_ENUM = (
     PERAN,
@@ -145,4 +166,6 @@ SEMUA_TIPE_ENUM = (
     PENGISI_EIR,
     STATUS_SESI_EIR,
     AKSI_AUDIT,
+    JENIS_PERANGKAT,
+    STATUS_PENGUKURAN,
 )

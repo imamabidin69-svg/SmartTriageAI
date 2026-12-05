@@ -9,13 +9,15 @@ import '../state/antrean.dart';
 import '../tema.dart';
 import '../util/format.dart';
 import '../util/label.dart';
+import 'visual.dart';
 
-/// Membuka halaman yang relevan untuk satu peringatan: hasil penilaian, atau percakapan Eir untuk informasi penting.
+/// Membuka halaman yang relevan untuk satu peringatan: percakapan Eir untuk informasi penting, atau hasil
+/// penilaian terakhir pasien. Peringatan perangkat terputus untuk pasien yang belum dinilai tidak membuka apa pun.
 void bukaPeringatan(BuildContext context, ItemPeringatan item) {
   final idTriase = item.idTriase;
-  if (item.jenis == ItemPeringatanJenis.informasiPentingEir || idTriase == null) {
+  if (item.jenis == ItemPeringatanJenis.informasiPentingEir) {
     context.push(Rute.ringkasanEir(item.idKunjungan), extra: item.pasien.nama);
-  } else {
+  } else if (idTriase != null) {
     context.push(Rute.hasil(idTriase));
   }
 }
@@ -59,9 +61,18 @@ class LembarPeringatan extends ConsumerWidget {
             ),
             const Divider(),
             if (daftar.isEmpty)
+              // Tahap 9: ilustrasi kecil supaya lembar kosong tidak terasa seperti galat.
               const Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, 32),
-                child: Text('Tidak ada peringatan.', style: TextStyle(color: Warna.teksRedup)),
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 28),
+                child: Row(
+                  children: [
+                    Ilustrasi(JenisIlustrasi.tanpaPeringatan, lebar: 96),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text('Tidak ada peringatan.', style: TextStyle(color: Warna.teksRedup, fontSize: 15)),
+                    ),
+                  ],
+                ),
               )
             else
               Flexible(

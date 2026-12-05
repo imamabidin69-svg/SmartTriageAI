@@ -18,6 +18,9 @@ Yang sudah dikerjakan:
   PhysioNet 2019, persetujuan dokter hanya saat penilaian awal dan saat level naik, papan prioritas ICU dengan
   interval observasi, dan Eir untuk keluarga pasien ICU. Alasan dan rinciannya ada di
   `CATATAN-PERUBAHAN-ICU.md` di root repo.
+- Tahap 8 (perangkat di samping bed): migrasi `0003_perangkat`, kiriman tanda vital langsung dari perangkat
+  dengan kunci API, penilaian sementara dari median 5 menit, penanda dan peringatan di papan prioritas, kelola
+  perangkat di web admin, dan simulator di folder `simulator/`. Rinciannya ada di `CATATAN-PERUBAHAN-PERANGKAT.md`.
 
 Kumpulan perintah PowerShell untuk Windows ada di `PERINTAH-TERMINAL.md` di root repo.
 
@@ -102,8 +105,11 @@ beserta penilaian prioritasnya.
 | `GET /api/v1/triase/{id}` | perawat, dokter | Detail observasi dalam bentuk yang sama dengan respons POST, termasuk level sebelumnya dan status pasien |
 | `POST /api/v1/triase/{id}/validasi` | perawat, dokter | Dokter menyetujui atau mengoreksi; perawat hanya mengajukan review; tercatat di log audit |
 | `PATCH /api/v1/kunjungan/{id}/status` | dokter | Mulai tindakan (`ditangani`), kembali dipantau (`menunggu`), atau keluar ICU (`selesai`) |
-| `GET /api/v1/daftar-tunggu` | perawat, dokter | Papan prioritas ICU yang sudah diurutkan, dengan bed, observasi terakhir, interval observasi, penanda observasi terlambat, persetujuan dokter, dan `ringkasan_eir_siap` |
-| `GET /api/v1/peringatan` | perawat, dokter | Penilaian yang menunggu persetujuan dokter, observasi terlambat, dan informasi penting dari Eir |
+| `GET /api/v1/daftar-tunggu` | perawat, dokter | Papan prioritas ICU yang sudah diurutkan, dengan bed, observasi terakhir, interval observasi, penanda observasi terlambat, persetujuan dokter, `ringkasan_eir_siap`, status perangkat, penilaian sementara dari perangkat, dan `tanda_vital_terakhir` (median perangkat 5 menit terakhir, atau observasi terakhir bila tidak ada data perangkat) |
+| `GET /api/v1/peringatan` | perawat, dokter | Penilaian yang menunggu persetujuan dokter, memburuk menurut perangkat, observasi terlambat, informasi penting dari Eir, dan perangkat terputus |
+| `GET /api/v1/kunjungan/{id}/tanda-vital-perangkat` | perawat, dokter | Median tanda vital 5 menit terakhir dari perangkat di bed pasien, penilaian sementara, dan tren 60 menit |
+| `POST /api/v1/perangkat/pengukuran` | perangkat | Kiriman 1-60 pengukuran dengan header `X-Kunci-Perangkat`; maksimal 120 kiriman per menit |
+| `GET/POST /api/v1/admin/perangkat`, `PATCH /api/v1/admin/perangkat/{id}` | admin | Kelola perangkat: pasangkan ke bed, aktif/nonaktifkan, buat ulang kunci (kunci dikirim sekali di respons) |
 | `GET /api/v1/pasien/{id}/riwayat` | perawat, dokter | Riwayat observasi pasien dari semua masa rawat, dengan kursor halaman |
 | `GET /api/v1/admin/staf` | admin | Daftar staf, filter opsional `peran` dan `aktif` |
 | `POST /api/v1/admin/staf` | admin | Tambah staf; password sementara dikirim sekali di respons |
@@ -148,9 +154,31 @@ lalu dibuang. Kolom diisi bila keyakinan model mencapai ambang di konfigurasi (b
 masuk rentang yang mungkin dicatat; selebihnya dikosongkan untuk diisi manual. Bedside monitor sementara
 selalu dikosongkan karena tata letak angkanya berbeda antar merek.
 
-Model YOLO belum ada di repo. Selama itu pemindaian tetap tersimpan dengan semua kolom kosong dan
-`GET /api/v1/health` berstatus `degraded`. Untuk mencoba alurnya di development, isi `PEMBACA_LAYAR=tiruan`
-di `.env` supaya keluar angka contoh. Cara melatih dan mengekspor model ada di `ai_training/README.md`.
+Model `yolo_digit.onnx` sudah ada di repo (hasil dan cara melatih ulang ada di `ai_training/README.md` bagian C).
+Ambang keyakinan sebaiknya diturunkan ke 0,6 lewat halaman Pengaturan, karena keyakinan model untuk angka tiga
+digit biasanya sekitar 0,75 sampai 0,85. Bila berkas model tidak ada, pemindaian tetap tersimpan dengan semua
+kolom kosong dan `GET /api/v1/health` berstatus `degraded`; untuk mencoba alurnya di development tanpa model,
+isi `PEMBACA_LAYAR=tiruan` di `.env`.
+
+### Perangkat di samping bed dan simulator
+
+Perangkat dipasangkan ke nomor bed lewat halaman Perangkat di web admin, lalu mengirim pengukuran ke
+`POST /api/v1/perangkat/pengukuran` dengan header `X-Kunci-Perangkat`. Nilai yang mustahil (misalnya saturasi
+di bawah 50% karena sensor lepas) dibuang sebelum disimpan. Data perangkat tidak menjadi observasi resmi: median
+5 menit terakhir dipakai untuk penilaian sementara (NEWS2 dan model), dengan kesadaran, oksigen, dan hasil lab dari
+observasi perawat terakhir. Bila levelnya lebih tinggi, pasien naik di papan prioritas dan perawat mendapat
+peringatan untuk mengobservasi ulang. Perangkat yang tidak mengirim apa pun selama 2 menit ditandai terputus.
+
+```bash
+flask seed-perangkat                         # 8 simulator untuk ICU-1..ICU-8, kunci ke simulator/perangkat-demo.json
+python -m simulator --semua-bed --skenario-bed ICU-4=memburuk --percepat 60
+python -m simulator --kunci stp_xxxxxxxx_... --skenario hipoksia --kolom nadi,saturasi
+flask bersihkan-pengukuran                   # hapus pengukuran mentah yang lebih lama dari 7 hari
+```
+
+Skenario simulator: `stabil`, `memburuk`, `syok`, `hipoksia`, `pulih`, dan `artefak`. `--physionet berkas.psv`
+memutar ulang satu pasien PhysioNet 2019. Simulator hanya memakai pustaka bawaan Python. Berkas
+`simulator/perangkat-demo.json` berisi kunci rahasia dan sudah diabaikan git.
 
 ### Eir
 

@@ -7,6 +7,7 @@ import '../api/generated/models/item_riwayat.dart';
 import '../api/generated/models/pasien_ringkas.dart';
 import '../api/generated/models/pasien_triase.dart';
 import '../komponen/umum.dart';
+import '../komponen/visual.dart';
 import '../rute.dart';
 import '../state/penyedia.dart';
 import '../tema.dart';
@@ -81,7 +82,12 @@ class _HalamanCariRiwayatState extends ConsumerState<HalamanCariRiwayat> {
           ),
           const SizedBox(height: 12),
           if (hasil != null && hasil.isEmpty)
-            const Text('Pasien tidak ditemukan.', style: TextStyle(color: Warna.teksRedup))
+            const KeadaanKosong(
+              ilustrasi: JenisIlustrasi.tidakDitemukan,
+              lebarIlustrasi: 150,
+              judul: 'Pasien tidak ditemukan.',
+              penjelasan: 'Periksa ejaan nama atau nomor NIK, lalu cari lagi.',
+            )
           else if (hasil != null)
             Card(
               clipBehavior: Clip.antiAlias,

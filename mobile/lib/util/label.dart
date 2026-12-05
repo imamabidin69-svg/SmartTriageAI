@@ -5,6 +5,7 @@ import '../api/generated/models/item_peringatan_jenis.dart';
 import '../api/generated/models/jenis_alat.dart';
 import '../api/generated/models/jenis_kelamin.dart';
 import '../api/generated/models/jenis_triase.dart';
+import '../api/generated/models/perangkat_bed_status_koneksi.dart';
 import '../api/generated/models/peran.dart';
 import '../api/generated/models/registrasi_request_asal_ruangan.dart';
 import '../api/generated/models/risk_level.dart';
@@ -60,7 +61,8 @@ String labelSumberRekomendasi(SumberRekomendasi sumber) => switch (sumber) {
 String labelSumberTandaVital(SumberTandaVital sumber) => switch (sumber) {
   SumberTandaVital.manual => 'Diketik perawat',
   SumberTandaVital.pemindaian => 'Dibaca dari foto layar alat',
-  SumberTandaVital.campuran => 'Sebagian dibaca dari foto',
+  SumberTandaVital.campuran => 'Sebagian dari alat, sisanya diketik',
+  SumberTandaVital.perangkat => 'Dari perangkat di samping bed',
   SumberTandaVital.$unknown => '-',
 };
 
@@ -102,7 +104,17 @@ String labelJenisPeringatan(ItemPeringatanJenis jenis) => switch (jenis) {
   ItemPeringatanJenis.menungguPersetujuan => 'Menunggu persetujuan dokter',
   ItemPeringatanJenis.observasiTerlambat => 'Observasi terlambat',
   ItemPeringatanJenis.informasiPentingEir => 'Informasi penting dari keluarga',
+  ItemPeringatanJenis.perburukanPerangkat => 'Memburuk menurut perangkat',
+  ItemPeringatanJenis.perangkatTerputus => 'Perangkat terputus',
   ItemPeringatanJenis.$unknown => 'Peringatan',
+};
+
+/// Status koneksi perangkat di samping bed.
+String labelStatusKoneksi(PerangkatBedStatusKoneksi status) => switch (status) {
+  PerangkatBedStatusKoneksi.terhubung => 'Perangkat terhubung',
+  PerangkatBedStatusKoneksi.terputus => 'Perangkat terputus',
+  PerangkatBedStatusKoneksi.belumPernah => 'Perangkat belum mengirim data',
+  PerangkatBedStatusKoneksi.$unknown => 'Perangkat',
 };
 
 /// Nama kolom tanda vital lengkap dengan satuan, dipakai di hasil pemindaian dan pesan error server.

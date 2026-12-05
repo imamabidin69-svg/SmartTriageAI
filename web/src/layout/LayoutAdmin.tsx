@@ -8,6 +8,7 @@ import { DaftarNotifikasi } from "@/components/ui/notifikasi";
 
 const MENU = [
   { ke: "/staf", label: "Kelola Staf" },
+  { ke: "/perangkat", label: "Perangkat" },
   { ke: "/pengaturan", label: "Pengaturan" },
   { ke: "/rekap", label: "Rekap" },
   { ke: "/log-audit", label: "Log Audit" },

@@ -104,6 +104,7 @@ void main() {
       ...TingkatKesadaran.values.map(singkatanKesadaran),
       ...JenisAlat.values.map(labelAlat),
       ...ItemPeringatanJenis.values.map(labelJenisPeringatan),
+      ...PerangkatBedStatusKoneksi.values.map(labelStatusKoneksi),
     ];
     expect(semua.every((label) => label.isNotEmpty), isTrue);
     expect(urutanTandaVital.every(labelTandaVital.containsKey), isTrue);

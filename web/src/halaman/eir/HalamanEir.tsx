@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import type { SesiEirDibuat } from "@/api/tipe";
 import { Alert } from "@/components/ui/alert";
+import { Ilustrasi } from "@/components/ui/ilustrasi";
 import { bacaSesi, bacaTautan, type SesiEirTersimpan, simpanSesi, simpanTautan, tokenDariFragmen } from "@/lib/sesiEir";
 import { KerangkaEir } from "./KerangkaEir";
 import { Percakapan } from "./Percakapan";
@@ -51,10 +52,13 @@ export function HalamanEir() {
   else if (awal.token) isi = <Persetujuan token={awal.token} onMulai={mulai} />;
   else
     isi = (
-      <Alert jenis="info" judul="Tautan Eir tidak lengkap">
-        Buka Eir dengan memindai kode QR dari perawat. Bila kode QR sudah lebih dari dua jam, minta kode baru ke
-        perawat.
-      </Alert>
+      <>
+        <Ilustrasi nama="tidak_ditemukan" lebar={160} className="mx-auto mb-4" />
+        <Alert jenis="info" judul="Tautan Eir tidak lengkap">
+          Buka Eir dengan memindai kode QR dari perawat. Bila kode QR sudah lebih dari dua jam, minta kode baru ke
+          perawat.
+        </Alert>
+      </>
     );
 
   return <KerangkaEir>{isi}</KerangkaEir>;

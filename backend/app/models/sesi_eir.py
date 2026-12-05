@@ -14,7 +14,7 @@ PERAN_PENGISI = "pengisi"
 
 
 class SesiEir(db.Model):
-    """Percakapan anamnesis Eir untuk pasien zona hijau atau keluarganya (FR-08)."""
+    """Percakapan anamnesis Eir untuk keluarga pasien ICU atau pasien sendiri (FR-08)."""
 
     __tablename__ = "sesi_eir"
 

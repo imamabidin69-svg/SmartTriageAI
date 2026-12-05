@@ -20,7 +20,7 @@ export default defineConfig({
       manifest: {
         name: "SmartTriage AI Admin",
         short_name: "SmartTriage",
-        description: "Web admin IGD SmartTriage AI: kelola staf, pengaturan triase, rekap, dan log audit.",
+        description: "Web admin ICU SmartTriage AI: kelola staf, perangkat, pengaturan, rekap, dan log audit.",
         lang: "id",
         start_url: "/staf",
         scope: "/",

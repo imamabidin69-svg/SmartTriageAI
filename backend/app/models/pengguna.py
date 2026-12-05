@@ -10,7 +10,7 @@ from app.models.enums import PERAN, Peran
 
 
 class Pengguna(db.Model):
-    """Akun staf IGD dengan tiga peran: perawat, dokter, dan admin."""
+    """Akun staf ICU dengan tiga peran: perawat, dokter, dan admin."""
 
     __tablename__ = "pengguna"
     __table_args__ = (

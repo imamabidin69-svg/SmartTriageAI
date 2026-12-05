@@ -1,9 +1,11 @@
 import { type FormEvent, useState } from "react";
 import { unduhRekapCsv, useRekap } from "@/api/admin";
 import { pesanError } from "@/api/klien";
+import type { RiskLevel } from "@/api/tipe";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, JudulKartu } from "@/components/ui/card";
+import { IkonMedis, type NamaIkonMedis } from "@/components/ui/ikon-medis";
 import { Isian } from "@/components/ui/isian";
 import { Memuat } from "@/components/ui/memuat";
 import { RiskBadge } from "@/components/ui/risk-badge";
@@ -21,16 +23,38 @@ export function periksaRentang(dari: string, sampai: string): string | undefined
   return undefined;
 }
 
-/** Satu angka ringkasan. Empat angka dijajarkan dalam satu kotak bersekat, bukan empat kartu terpisah. */
-function Angka({ label, nilai, keterangan }: { label: string; nilai: string; keterangan?: string }) {
+interface PropsAngka {
+  ikon: NamaIkonMedis;
+  label: string;
+  nilai: string;
+  keterangan?: string;
+}
+
+/**
+ * Satu angka ringkasan. Empat angka dijajarkan dalam satu kotak bersekat, bukan empat kartu terpisah. Tahap 9
+ * menambah ikon medis di kiri supaya kotak mudah dibedakan sekilas.
+ */
+function Angka({ ikon, label, nilai, keterangan }: PropsAngka) {
   return (
-    <div className="px-5 py-4">
-      <p className="text-[15px] font-bold text-teks-2">{label}</p>
-      <p className="mt-1.5 text-[32px] leading-tight font-bold text-teks">{nilai}</p>
-      {keterangan ? <p className="mt-1 text-[13px] text-teks-3">{keterangan}</p> : null}
+    <div className="flex gap-3 px-5 py-4">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-biru-muda text-biru">
+        <IkonMedis nama={ikon} ukuran={26} />
+      </span>
+      <div>
+        <p className="text-[15px] font-bold text-teks-2">{label}</p>
+        <p className="mt-1.5 text-[32px] leading-tight font-bold text-teks">{nilai}</p>
+        {keterangan ? <p className="mt-1 text-[13px] text-teks-3">{keterangan}</p> : null}
+      </div>
     </div>
   );
 }
+
+const WARNA_BATANG: Record<RiskLevel, string> = {
+  kritis: "bg-kritis",
+  tinggi: "bg-tinggi",
+  sedang: "bg-sedang",
+  rendah: "bg-rendah",
+};
 
 export function HalamanRekap() {
   const [isian, setIsian] = useState({ dari: tanggalWib(-6), sampai: tanggalWib() });
@@ -59,6 +83,8 @@ export function HalamanRekap() {
   }
 
   const data = rekap.data;
+  // Batang per level diskalakan terhadap level dengan penilaian terbanyak.
+  const terbanyak = data ? Math.max(0, ...URUTAN_LEVEL.map((level) => data.per_level[level] ?? 0)) : 0;
 
   return (
     <div>
@@ -106,10 +132,16 @@ export function HalamanRekap() {
             Periode {tanggal(data.dari)} sampai {tanggal(data.sampai)}
           </p>
           <Card className="grid divide-y divide-garis-2 p-0 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-            <Angka label="Penilaian tercatat" nilai={angka(data.total_triase)} />
-            <Angka label="Dikoreksi dokter" nilai={persen(data.persen_koreksi)} keterangan="Dari semua penilaian" />
-            <Angka label="Observasi ulang" nilai={angka(data.triase_ulang)} />
+            <Angka ikon="penilaian" label="Penilaian tercatat" nilai={angka(data.total_triase)} />
             <Angka
+              ikon="dokter"
+              label="Dikoreksi dokter"
+              nilai={persen(data.persen_koreksi)}
+              keterangan="Dari semua penilaian"
+            />
+            <Angka ikon="observasi" label="Observasi ulang" nilai={angka(data.triase_ulang)} />
+            <Angka
+              ikon="pemindaian"
               label="Akurasi pemindaian layar"
               nilai={persen(data.akurasi_pemindaian)}
               keterangan={data.akurasi_pemindaian === null ? "Belum ada pemindaian yang dikonfirmasi" : undefined}
@@ -120,7 +152,7 @@ export function HalamanRekap() {
               judul="Per level prioritas"
               keterangan="Rata-rata waktu dari masuk ICU sampai tindakan pertama, menurut level penilaian terakhir."
             />
-            <table className="w-full min-w-[420px] text-left text-[15px]">
+            <table className="w-full min-w-[520px] text-left text-[15px]">
               <thead className="border-b border-garis text-sm text-teks-2">
                 <tr>
                   <th scope="col" className="py-2 font-bold">
@@ -137,12 +169,28 @@ export function HalamanRekap() {
               <tbody className="divide-y divide-garis-2">
                 {URUTAN_LEVEL.map((level) => {
                   const tunggu = data.rata_tunggu_menit[level];
+                  const jumlah = data.per_level[level] ?? 0;
                   return (
                     <tr key={level}>
                       <td className="py-3">
                         <RiskBadge level={level} />
                       </td>
-                      <td className="py-3 text-right text-teks">{angka(data.per_level[level] ?? 0)}</td>
+                      <td className="py-3 text-teks">
+                        {/* Batang hanya hiasan; jumlahnya tetap ditulis sebagai angka di sebelahnya. */}
+                        <div className="flex items-center justify-end gap-3">
+                          <span
+                            aria-hidden
+                            className="h-2.5 w-full max-w-[220px] overflow-hidden rounded-full bg-latar"
+                          >
+                            <span
+                              className={`block h-full rounded-full ${WARNA_BATANG[level]}`}
+                              data-batang={level}
+                              style={{ width: `${terbanyak ? (jumlah / terbanyak) * 100 : 0}%` }}
+                            />
+                          </span>
+                          <span className="w-12 shrink-0 text-right">{angka(jumlah)}</span>
+                        </div>
+                      </td>
                       <td className="py-3 text-right text-teks">
                         {tunggu === null || tunggu === undefined ? "-" : `${angka(tunggu, 1)} menit`}
                       </td>

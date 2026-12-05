@@ -15,11 +15,14 @@ import '../api/generated/models/status_kunjungan.dart';
 import '../api/generated/models/status_kunjungan_request_status.dart';
 import '../api/generated/models/status_validasi.dart';
 import '../api/generated/models/sumber_rekomendasi.dart';
+import '../api/generated/models/tanda_vital_perangkat_response.dart';
 import '../api/generated/models/tanda_vital_response.dart';
 import '../api/generated/models/triase_detail.dart';
 import '../api/generated/models/validasi_request.dart';
 import '../api/generated/models/validasi_request_aksi.dart';
+import '../komponen/grafik_tren.dart';
 import '../komponen/umum.dart';
+import '../komponen/visual.dart';
 import '../rute.dart';
 import '../state/antrean.dart';
 import '../state/penyedia.dart';
@@ -46,13 +49,28 @@ class _HalamanHasilState extends ConsumerState<HalamanHasil> {
   StatusKunjungan? _statusKunjungan;
   Object? _galatMuat;
   bool _sibuk = false;
+  TandaVitalPerangkatResponse? _perangkat;
 
   @override
   void initState() {
     super.initState();
     _detail = widget.info?.detail;
     _statusKunjungan = _detail?.statusKunjungan;
-    if (_detail == null) _muat();
+    if (_detail == null) {
+      _muat();
+    } else {
+      unawaited(_muatPerangkat(_detail!.idKunjungan));
+    }
+  }
+
+  /// Tren dan penilaian sementara dari perangkat di bed pasien. Bila gagal, bagian ini tidak ditampilkan.
+  Future<void> _muatPerangkat(String idKunjungan) async {
+    try {
+      final hasil = await ref.read(repositoriProvider).tandaVitalPerangkat(idKunjungan);
+      if (mounted) setState(() => _perangkat = hasil);
+    } on GalatApi {
+      return;
+    }
   }
 
   Future<void> _muat() async {
@@ -64,6 +82,7 @@ class _HalamanHasilState extends ConsumerState<HalamanHasil> {
           _detail = detail;
           _statusKunjungan = detail.statusKunjungan;
         });
+        unawaited(_muatPerangkat(detail.idKunjungan));
       }
     } on GalatApi catch (galat) {
       if (mounted) setState(() => _galatMuat = galat);
@@ -203,6 +222,39 @@ class _HalamanHasilState extends ConsumerState<HalamanHasil> {
     return const [];
   }
 
+  /// Data perangkat di samping bed: peringatan bila kondisinya lebih buruk dari observasi ini, lalu tren 60 menit.
+  List<Widget> _kartuPerangkat() {
+    final data = _perangkat;
+    if (data == null || data.perangkat == null && data.tren.isEmpty) return const [];
+    final penilaian = data.penilaian;
+    return [
+      const SizedBox(height: 10),
+      KartuBagian(
+        judul: 'Perangkat di samping bed',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (data.perangkat != null)
+              _BarisData(data.perangkat!.nama, labelStatusKoneksi(data.perangkat!.statusKoneksi)),
+            if (penilaian != null && penilaian.lebihTinggi) ...[
+              KotakPesan(
+                'Data perangkat 5 menit terakhir menunjukkan NEWS2 ${penilaian.skorNews2} '
+                '(${labelLevel(penilaian.riskLevel)}), lebih tinggi dari observasi ini. Lakukan observasi ulang.',
+                judul: 'Kondisi memburuk menurut perangkat',
+                jenis: JenisPesan.peringatan,
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (data.tren.isEmpty)
+              const Text('Belum ada data perangkat dalam 60 menit terakhir.', style: TextStyle(color: Warna.teksRedup))
+            else
+              GrafikTren(data.tren),
+          ],
+        ),
+      ),
+    ];
+  }
+
   Widget _isi(TriaseDetail detail) {
     final peran = ref.watch(peranProvider);
     final pasien = detail.pasien;
@@ -276,6 +328,7 @@ class _HalamanHasilState extends ConsumerState<HalamanHasil> {
             ],
           ),
         ),
+        ..._kartuPerangkat(),
         const SizedBox(height: 10),
         KartuBagian(
           judul: 'Hasil lab dan alat bantu',
@@ -540,16 +593,17 @@ class _KisiTandaVital extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Tahap 9: setiap kotak diberi ikon tanda vital yang sama dengan di form observasi.
     final sel = [
-      ('Tekanan darah', '${tv.tdSistolik}/${tv.tdDiastolik}', 'mmHg'),
-      ('Nadi', '${tv.nadi}', 'x/mnt'),
-      ('Napas', '${tv.lajuNapas}', 'x/mnt'),
-      ('Suhu', angka(tv.suhu), '°C'),
-      ('SpO₂', angka(tv.saturasi), '%'),
-      ('Oksigen', oksigen ? 'Ya' : 'Tidak', ''),
+      ('Tekanan darah', '${tv.tdSistolik}/${tv.tdDiastolik}', 'mmHg', JenisIkonMedis.tekananDarah),
+      ('Nadi', '${tv.nadi}', 'x/mnt', JenisIkonMedis.nadi),
+      ('Napas', '${tv.lajuNapas}', 'x/mnt', JenisIkonMedis.lajuNapas),
+      ('Suhu', angka(tv.suhu), '°C', JenisIkonMedis.suhu),
+      ('SpO₂', angka(tv.saturasi), '%', JenisIkonMedis.saturasi),
+      ('Oksigen', oksigen ? 'Ya' : 'Tidak', '', JenisIkonMedis.oksigen),
     ];
-    Widget kotak((String, String, String) isi, {required bool kanan, required bool bawah}) {
-      final (label, nilai, satuan) = isi;
+    Widget kotak((String, String, String, JenisIkonMedis) isi, {required bool kanan, required bool bawah}) {
+      final (label, nilai, satuan, ikon) = isi;
       return Expanded(
         child: Container(
           padding: const EdgeInsets.fromLTRB(10, 9, 8, 10),
@@ -562,7 +616,15 @@ class _KisiTandaVital extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: const TextStyle(color: Warna.teksRedup, fontSize: 13)),
+              Row(
+                children: [
+                  IkonMedis(ikon, ukuran: 16),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(label, style: const TextStyle(color: Warna.teksRedup, fontSize: 13)),
+                  ),
+                ],
+              ),
               const SizedBox(height: 2),
               Text.rich(
                 TextSpan(

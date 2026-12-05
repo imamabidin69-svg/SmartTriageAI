@@ -5,6 +5,7 @@ import { ProblemError, pesanError } from "@/api/klien";
 import type { BalasanEir, StatusSesiEir } from "@/api/tipe";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Ilustrasi } from "@/components/ui/ilustrasi";
 import { dukungRekaman, useRekaman } from "@/lib/rekaman";
 import type { PesanEir, SesiEirTersimpan } from "@/lib/sesiEir";
 
@@ -171,9 +172,15 @@ export function Percakapan({ sesi, onUbah }: PercakapanProps) {
         </div>
       ) : null}
       {sesi.status === "selesai" && terakhir ? (
-        <div role="status" className="mt-4 border border-l-4 border-garis border-l-navy bg-white p-4 text-teks">
-          <p className="text-base font-bold text-navy">Terima kasih</p>
-          <p className="mt-1 text-sm leading-relaxed">{terakhir.teks}</p>
+        <div
+          role="status"
+          className="mt-4 flex items-center gap-4 border border-l-4 border-garis border-l-navy bg-white p-4 text-teks"
+        >
+          <Ilustrasi nama="tersimpan" lebar={88} className="shrink-0" />
+          <div>
+            <p className="text-base font-bold text-navy">Terima kasih</p>
+            <p className="mt-1 text-sm leading-relaxed">{terakhir.teks}</p>
+          </div>
         </div>
       ) : null}
 

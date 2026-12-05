@@ -1,4 +1,4 @@
-"""Bantuan waktu. IGD berada di zona WIB, jadi batas hari dan usia dihitung dalam Asia/Jakarta."""
+"""Bantuan waktu. ICU berada di zona WIB, jadi batas hari dan usia dihitung dalam Asia/Jakarta."""
 
 from datetime import date, datetime
 from zoneinfo import ZoneInfo

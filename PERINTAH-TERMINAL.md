@@ -123,6 +123,40 @@ Akun demo backend: `admin@smarttriage.demo`, `perawat@smarttriage.demo`, `dokter
 adalah isi `SEED_PASSWORD_ADMIN`, `SEED_PASSWORD_PERAWAT`, dan `SEED_PASSWORD_DOKTER` di `.env`. Akun di README root
 (admin1@..., perawat1@...) milik prototipe lama dan tidak berlaku di sini.
 
+### Perangkat dan simulator (Tahap 8)
+
+Setelah pull Tahap 8, jalankan sekali `python -m flask db upgrade` (migrasi `0003_perangkat`), lalu buat
+8 perangkat simulator. Kuncinya ditulis ke `backend\simulator\perangkat-demo.json`; berkas ini rahasia dan
+sudah diabaikan git. Menjalankan ulang `seed-perangkat` membuat kunci baru dan kunci lama tidak berlaku lagi.
+
+```powershell
+python -m flask db upgrade
+python -m flask seed-perangkat
+```
+
+Jalankan simulator di terminal terpisah (Flask harus menyala). Tekan **Ctrl + C** untuk berhenti.
+
+```powershell
+cd F:\Kuliah\Matkul\S3\SmartTriageAI\backend
+.\.venv\Scripts\Activate.ps1
+python -m simulator --semua-bed --skenario-bed ICU-4=memburuk,ICU-7=syok --percepat 60
+```
+
+| Pilihan | Arti |
+|---|---|
+| `--semua-bed` | Jalankan kedelapan simulator dari berkas kunci |
+| `--bed ICU-4` | Jalankan satu simulator saja |
+| `--kunci stp_...` | Pakai kunci dari halaman Perangkat di web admin, tanpa berkas kunci |
+| `--skenario memburuk` | Skenario untuk semua bed: `stabil`, `memburuk`, `syok`, `hipoksia`, `pulih`, `artefak` |
+| `--skenario-bed ICU-4=memburuk` | Skenario per bed; bed lain memakai `--skenario` |
+| `--percepat 60` | Satu menit nyata = satu jam skenario (bawaan 1) |
+| `--interval 5` | Jeda kirim dalam detik (bawaan 5) |
+| `--kolom nadi,saturasi` | Hanya tanda vital tertentu, misalnya meniru oksimeter |
+| `--server http://127.0.0.1:5000` | Alamat backend (bawaan seperti ini) |
+
+Dengan `--percepat 60`, pasien di ICU-4 naik ke kelompok Tinggi sekitar 2 menit kemudian dan ke Kritis sekitar
+menit ke-3. Pengukuran mentah yang lebih lama dari 7 hari bisa dihapus dengan `python -m flask bersihkan-pengukuran`.
+
 ### Tes dan lint
 
 ```powershell
@@ -228,6 +262,14 @@ cd F:\Kuliah\Matkul\S3\SmartTriageAI\mobile
 flutter doctor              # cek Flutter dan Android toolchain
 flutter pub get             # memasang dependensi (sekali, atau setelah pubspec.lock berubah)
 flutter devices             # melihat emulator atau HP yang terhubung
+```
+
+### Setelah pull Tahap 9 (sekali saja)
+
+Tahap 9 menambah paket `flutter_svg` untuk ikon dan ilustrasi, jadi dependensinya dipasang ulang dulu:
+
+```powershell
+flutter pub get
 ```
 
 ### Menjalankan di HP lewat kabel USB (disarankan)

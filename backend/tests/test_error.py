@@ -76,7 +76,9 @@ def test_dokumentasi_api_hanya_di_development(app, konfigurasi_app):
     assert "application/problem+json" in login["responses"]["422"]["content"]
     assert any(p["name"] == "X-Client" and p["in"] == "header" for p in login["parameters"])
     skema_keamanan = set(spesifikasi["components"]["securitySchemes"])
-    assert skema_keamanan == {"bearerAuth", "cookieAccess", "cookieRefresh", "tokenEir"}
+    assert skema_keamanan == {"bearerAuth", "cookieAccess", "cookieRefresh", "tokenEir", "kunciPerangkat"}
+    kirim = spesifikasi["paths"]["/api/v1/perangkat/pengukuran"]["post"]
+    assert kirim["security"] == [{"kunciPerangkat": []}]
     pesan_eir = spesifikasi["paths"]["/api/v1/eir/sesi/{id_sesi}/pesan"]["post"]
     assert pesan_eir["security"] == [{"tokenEir": []}]
     assert spesifikasi["paths"]["/api/v1/auth/me"]["get"]["security"] == [{"bearerAuth": []}, {"cookieAccess": []}]
