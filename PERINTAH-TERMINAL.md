@@ -2,7 +2,7 @@
 
 Kumpulan perintah PowerShell untuk terminal VS Code di Windows. Buka terminal dengan **Ctrl + `**, pastikan jenisnya
 PowerShell, lalu salin perintah yang dibutuhkan. Semua contoh menganggap repo ada di
-`F:\Kuliah\Matkul\S3\SmartTriageAI`; sesuaikan bila letaknya berbeda.
+`D:\Kuliah\S3\S3\SmartTriageAI`; sesuaikan bila letaknya berbeda.
 
 Baris yang diawali `#` hanya penjelasan dan tidak perlu disalin.
 
@@ -16,7 +16,7 @@ Urutannya: Docker, basis data, backend, lalu web atau mobile.
 2. Terminal pertama untuk backend:
 
 ```powershell
-cd F:\Kuliah\Matkul\S3\SmartTriageAI\backend
+cd D:\Kuliah\S3\S3\SmartTriageAI\backend
 docker compose up -d db
 .\.venv\Scripts\Activate.ps1
 python -m flask run --debug
@@ -31,7 +31,8 @@ Untuk memastikan backend hidup, jalankan di terminal lain (jangan lewat browser,
 Invoke-RestMethod http://127.0.0.1:5000/api/v1/health    # status harus "ok"
 ```
 
-Bila aplikasi mobile dijalankan di HP sungguhan (bukan emulator), ganti baris terakhir dengan:
+Untuk emulator dan HP lewat kabel USB, perintah di atas sudah cukup. Bila aplikasi mobile dijalankan di HP lewat WiFi,
+ganti baris terakhir dengan:
 
 ```powershell
 python -m flask run --debug --host 0.0.0.0
@@ -46,7 +47,7 @@ python -m flask run --debug --host 0.0.0.0
 Semua perintah di bagian ini dijalankan setelah:
 
 ```powershell
-cd F:\Kuliah\Matkul\S3\SmartTriageAI\backend
+cd D:\Kuliah\S3\S3\SmartTriageAI\backend
 .\.venv\Scripts\Activate.ps1
 ```
 
@@ -137,7 +138,7 @@ python -m flask seed-perangkat
 Jalankan simulator di terminal terpisah (Flask harus menyala). Tekan **Ctrl + C** untuk berhenti.
 
 ```powershell
-cd F:\Kuliah\Matkul\S3\SmartTriageAI\backend
+cd D:\Kuliah\S3\S3\SmartTriageAI\backend
 .\.venv\Scripts\Activate.ps1
 python -m simulator --semua-bed --skenario-bed ICU-4=memburuk,ICU-7=syok --percepat 60
 ```
@@ -183,7 +184,7 @@ Dokumentasi API (Swagger): http://127.0.0.1:5000/api/v1/openapi/swagger
 ## 3. Web admin dan Eir (folder `web`)
 
 ```powershell
-cd F:\Kuliah\Matkul\S3\SmartTriageAI\web
+cd D:\Kuliah\S3\S3\SmartTriageAI\web
 npm ci                      # memasang dependensi (sekali, atau setelah package-lock.json berubah)
 npm run dev                 # mode pengembangan: http://localhost:5173
 npm run build               # build untuk disajikan Flask: buka http://127.0.0.1:5000/staf
@@ -209,25 +210,27 @@ npm run api:tipe            # setelah openapi.json diekspor ulang dari backend (
 
 ### Menambahkan Flutter ke Path (sekali saja)
 
-Ganti `F:\Flutter\flutter\bin` bila Flutter diekstrak di tempat lain. Perintah ini juga membuang entri
-`C:\flutter\bin` yang keliru bila pernah ditambahkan.
+Di laptop ini Flutter 3.50.2 ada di `D:\Flutter\flutter_windows_3.50.2-stable\flutter` dan sudah masuk Path, jadi
+langkah ini hanya perlu bila `flutter` tidak dikenali atau Flutter dipindah. Ganti path-nya bila Flutter diekstrak di
+tempat lain. Perintah ini juga membuang entri `C:\flutter\bin` yang keliru bila pernah ditambahkan.
 
 ```powershell
 $p = [Environment]::GetEnvironmentVariable("Path", "User")
-$p = ($p -split ';' | Where-Object { $_ -and $_ -ne 'C:\flutter\bin' -and $_ -ne 'F:\Flutter\flutter\bin' }) -join ';'
-[Environment]::SetEnvironmentVariable("Path", "$p;F:\Flutter\flutter\bin", "User")
+$p = ($p -split ';' | Where-Object { $_ -and $_ -ne 'C:\flutter\bin' -and $_ -ne 'D:\Flutter\flutter_windows_3.50.2-stable\flutter\bin' }) -join ';'
+[Environment]::SetEnvironmentVariable("Path", "$p;D:\Flutter\flutter_windows_3.50.2-stable\flutter\bin", "User")
 ```
 
 Tutup VS Code sepenuhnya lalu buka lagi, kemudian cek dengan `flutter --version`.
 
 ### Memberi tahu lokasi Android SDK (sekali saja)
 
-Lokasi SDK terlihat di Android Studio: Settings > Languages & Frameworks > Android SDK > Android SDK Location.
-Ganti `F:\Android-Studio\ASSDK` bila berbeda.
+Di laptop ini SDK ada di `D:\Android\Sdk` dan sudah diatur untuk Flutter maupun `ANDROID_HOME`, jadi langkah ini hanya
+perlu bila SDK dipindah. Lokasi SDK terlihat di Android Studio: Settings > Languages & Frameworks > Android SDK >
+Android SDK Location.
 
 ```powershell
-flutter config --android-sdk "F:\Android-Studio\ASSDK"
-[Environment]::SetEnvironmentVariable("ANDROID_HOME", "F:\Android-Studio\ASSDK", "User")
+flutter config --android-sdk "D:\Android\Sdk"
+[Environment]::SetEnvironmentVariable("ANDROID_HOME", "D:\Android\Sdk", "User")
 ```
 
 Tutup VS Code lalu buka lagi, kemudian:
@@ -240,8 +243,9 @@ flutter doctor
 ### Memasang NDK dan CMake (sekali saja)
 
 Build Android butuh **NDK 28.2.13676358** dan **CMake 3.22.1**, karena salah satu dependensi (paket `jni` yang dipakai
-`path_provider_android`) mengompilasi kode native. Flutter mencoba memasangnya otomatis, tapi di laptop ini gagal
-dengan pesan `Package ndk not found`, jadi pasang lewat Android Studio:
+`path_provider_android`) mengompilasi kode native. Di laptop ini keduanya sudah terpasang di
+`D:\Android\Sdk`. Bila SDK dipasang ulang, Flutter mencoba memasangnya otomatis; kalau gagal dengan pesan
+`Package ndk not found`, pasang lewat Android Studio:
 
 1. Settings > Languages & Frameworks > Android SDK > tab **SDK Tools**.
 2. Centang **Show Package Details** di kanan bawah.
@@ -250,7 +254,7 @@ dengan pesan `Package ndk not found`, jadi pasang lewat Android Studio:
 
 ### Kompilasi Kotlin dan beda drive
 
-Proyek ada di drive F: sedangkan cache pub Flutter ada di drive C:. Kompilasi Kotlin inkremental tidak bisa menangani
+Proyek ada di drive D: sedangkan cache pub Flutter ada di drive C:. Kompilasi Kotlin inkremental tidak bisa menangani
 berkas di dua drive berbeda dan gagal dengan pesan `this and base files have different roots`. Karena itu
 `android\gradle.properties` berisi `kotlin.incremental=false`; jangan dihapus. Build sedikit lebih lama, tapi stabil.
 Langkah bila pesan itu masih muncul ada di bagian 7.
@@ -258,7 +262,7 @@ Langkah bila pesan itu masih muncul ada di bagian 7.
 ### Perintah umum
 
 ```powershell
-cd F:\Kuliah\Matkul\S3\SmartTriageAI\mobile
+cd D:\Kuliah\S3\S3\SmartTriageAI\mobile
 flutter doctor              # cek Flutter dan Android toolchain
 flutter pub get             # memasang dependensi (sekali, atau setelah pubspec.lock berubah)
 flutter devices             # melihat emulator atau HP yang terhubung
@@ -272,10 +276,32 @@ Tahap 9 menambah paket `flutter_svg` untuk ikon dan ilustrasi, jadi dependensiny
 flutter pub get
 ```
 
-### Menjalankan di HP lewat kabel USB (disarankan)
+### Menjalankan di emulator (disarankan)
 
-`adb reverse` meneruskan port 5000 di HP ke Flask di laptop lewat kabel, jadi tidak perlu WiFi, alamat IP,
-`--host 0.0.0.0`, maupun izin firewall. Ulangi `adb reverse` setiap kali kabel dicabut lalu dipasang lagi.
+Emulator **Medium Phone API 37.0** (Android 17) sudah terpasang di laptop ini. Aplikasi otomatis memanggil backend di
+http://10.0.2.2:5000, yaitu alamat laptop dilihat dari dalam emulator, jadi tidak perlu `--dart-define`,
+`adb reverse`, maupun `--host 0.0.0.0`. Pastikan backend sudah menyala (bagian 1).
+
+Lewat VS Code: klik nama perangkat di pojok kanan bawah (atau **Ctrl + Shift + P** > **Flutter: Select Device**),
+pilih **Medium Phone API 37.0**, lalu tunggu sampai layar Android tampil. Setelah itu buka `lib\main.dart` dan tekan
+**F5**.
+
+Lewat terminal di folder `mobile`:
+
+```powershell
+flutter emulators --launch Medium_Phone_API_37.0   # menyalakan emulator; tunggu sampai layar Android tampil
+flutter run                                        # server otomatis http://10.0.2.2:5000
+```
+
+Emulator memakai sekitar 4,7 GB RAM. Selama emulator menyala, tutup Android Studio dan aplikasi lain yang tidak
+dipakai. Matikan emulator dengan menutup jendelanya.
+
+### Menjalankan di HP lewat kabel USB
+
+Pakai cara ini bila ingin mencoba di HP sungguhan. Matikan emulator dulu bila sedang menyala, karena `adb reverse`
+menolak bekerja bila ada lebih dari satu perangkat. `adb reverse` meneruskan port 5000 di HP ke Flask di laptop lewat
+kabel, jadi tidak perlu WiFi, alamat IP, `--host 0.0.0.0`, maupun izin firewall. Ulangi `adb reverse` setiap kali
+kabel dicabut lalu dipasang lagi.
 
 ```powershell
 $adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
@@ -287,12 +313,6 @@ flutter run --dart-define=API_BASE_URL=http://127.0.0.1:5000
 
 Pemetaan `adb reverse` juga hilang setiap kali adb dinyalakan ulang, misalnya setelah muncul tulisan
 `daemon not running; starting now`. Bila `& $adb reverse --list` kosong, jalankan lagi `& $adb reverse tcp:5000 tcp:5000`.
-
-### Menjalankan di emulator
-
-```powershell
-flutter run                 # server otomatis http://10.0.2.2:5000
-```
 
 ### Menjalankan di HP lewat WiFi
 
@@ -327,7 +347,8 @@ flutter build apk --debug --dart-define=API_BASE_URL=http://192.168.1.10:5000
 flutter build apk --release --dart-define=API_BASE_URL=https://alamat-railway
 ```
 
-Hasilnya ada di `mobile\build\app\outputs\flutter-apk\`.
+Hasilnya ada di `mobile\build\app\outputs\flutter-apk\`. Tanpa `--dart-define`, APK memanggil http://10.0.2.2:5000,
+jadi hanya cocok untuk emulator.
 
 ### Setelah skema backend berubah
 
@@ -341,7 +362,7 @@ dart run build_runner build --delete-conflicting-outputs
 ## 5. Prototipe Next.js lama (root repo)
 
 ```powershell
-cd F:\Kuliah\Matkul\S3\SmartTriageAI
+cd D:\Kuliah\S3\S3\SmartTriageAI
 npm ci
 npm run dev                 # http://localhost:3000
 npm run lint
@@ -355,7 +376,7 @@ npm run build
 ## 6. Git (dikerjakan sendiri)
 
 ```powershell
-cd F:\Kuliah\Matkul\S3\SmartTriageAI
+cd D:\Kuliah\S3\S3\SmartTriageAI
 git status
 git diff
 git add backend web mobile PERINTAH-TERMINAL.md README.md
@@ -382,14 +403,16 @@ Sebelum `git add`, pastikan `git status` tidak menampilkan `.env`, `.venv`, `nod
 | "Terlalu banyak percobaan" saat login | Gagal 5 kali dalam 15 menit. Tunggu 15 menit, atau matikan lalu nyalakan lagi Flask |
 | `Address already in use` / port 5000 terpakai | Flask lama masih jalan. Tutup terminalnya, atau `Get-Process python \| Stop-Process` |
 | Halaman `/staf` di port 5000 menampilkan "Aplikasi web belum dibangun" | Jalankan `npm run build` di folder `web` |
-| Aplikasi mobile: "Tidak dapat terhubung ke server" | Emulator: pastikan Flask menyala. HP: Flask pakai `--host 0.0.0.0`, alamat IP benar, satu WiFi, dan izinkan Python di Windows Defender Firewall untuk jaringan privat |
+| Aplikasi mobile: "Tidak dapat terhubung ke server" | Emulator: pastikan Flask menyala dan `flutter run` dijalankan tanpa `--dart-define`; di dalam emulator, `127.0.0.1` adalah emulator itu sendiri, bukan laptop. HP lewat WiFi: Flask pakai `--host 0.0.0.0`, alamat IP benar, satu WiFi, dan izinkan Python di Windows Defender Firewall untuk jaringan privat |
 | `flutter` tidak dikenali | Folder `bin` Flutter belum ada di Path. Lihat "Menambahkan Flutter ke Path" di bagian 4, lalu tutup dan buka ulang VS Code |
 | `Unable to locate Android SDK` | Flutter belum tahu lokasi SDK. Lihat "Memberi tahu lokasi Android SDK" di bagian 4 |
 | `flutter doctor` minta lisensi Android | `flutter doctor --android-licenses`, lalu tekan `y` untuk semua |
 | `flutter devices` tidak menampilkan HP | Aktifkan Opsi pengembang dan Debugging USB di HP, terima pertanyaan "Izinkan debugging USB?", pilih mode USB "Transfer file", coba kabel data lain. Bila masih tidak muncul, pasang Google USB Driver lewat SDK Manager di Android Studio, atau driver USB dari merek HP |
 | Aplikasi di HP lewat USB tidak bisa login, "Tidak dapat terhubung ke server" | Kabel sempat dicabut atau adb dinyalakan ulang. Cek `& $adb reverse --list`; bila kosong, jalankan lagi `& $adb reverse tcp:5000 tcp:5000` dan pastikan Flask menyala |
-| Build pertama sangat lama atau laptop macet | Normal untuk build pertama (Gradle mengunduh sekitar 1 GB sekali saja). Tutup peramban dan Android Studio selama build |
+| Build pertama sangat lama atau laptop macet | Normal untuk build pertama (Gradle mengunduh sekitar 1 GB sekali saja), dan terulang sekali setiap kali versi Gradle atau Android Gradle Plugin dinaikkan. Tutup peramban dan Android Studio selama build |
 | Build gagal: `Package ndk not found`, `NDK is not installed`, atau menyebut CMake | Pasang NDK 28.2.13676358 dan CMake 3.22.1 lewat SDK Manager. Lihat "Memasang NDK dan CMake" di bagian 4 |
-| Build gagal: `this and base files have different roots` | Pastikan `kotlin.incremental=false` masih ada di `android\gradle.properties`. Lalu di folder `mobile`: `cd android`, `.\gradlew.bat --stop`, `cd ..`, `Remove-Item -Recurse -Force build\image_picker_android\kotlin`, dan `flutter run` lagi |
-| Error "different roots" tetap muncul | Pindahkan cache pub ke drive yang sama dengan proyek: `[Environment]::SetEnvironmentVariable("PUB_CACHE", "F:\pub-cache", "User")`, tutup dan buka ulang VS Code, lalu `flutter pub get` |
-| Ikon aplikasi di HP masih ikon lama | Launcher menyimpan ikon lama. Copot aplikasi dengan `& $adb uninstall id.smarttriage.mobile`, lalu `flutter run` lagi (perlu login ulang) |
+| Build gagal: `this and base files have different roots` | Pastikan `kotlin.incremental=false` masih ada di `android\gradle.properties`. Lalu di folder `mobile`: `cd android`, `$env:JAVA_HOME = "D:\Android Studio\jbr"`, `.\gradlew.bat --stop`, `cd ..`, `Remove-Item -Recurse -Force build\image_picker_android\kotlin`, dan `flutter run` lagi |
+| Error "different roots" tetap muncul | Pindahkan cache pub ke drive yang sama dengan proyek: `[Environment]::SetEnvironmentVariable("PUB_CACHE", "D:\pub-cache", "User")`, tutup dan buka ulang VS Code, lalu `flutter pub get` |
+| Ikon aplikasi di HP atau emulator masih ikon lama | Launcher menyimpan ikon lama. Copot aplikasi dengan `& $adb uninstall id.smarttriage.mobile`, lalu `flutter run` lagi (perlu login ulang) |
+| `flutter run` gagal dengan `No supported devices connected` | Emulator belum selesai menyala atau HP belum terhubung. Tunggu sampai layar Android tampil, cek dengan `flutter devices`, lalu ulangi |
+| Laptop terasa berat saat emulator menyala | Emulator memakai sekitar 4,7 GB RAM. Tutup Android Studio, peramban, dan aplikasi lain yang tidak dipakai |
