@@ -84,7 +84,8 @@ class HasilEvaluasiEir:
 
     @property
     def lulus(self) -> bool:
-        return self.recall_panduan >= TARGET_RECALL_PANDUAN and self.recall_informasi == 1.0
+        # Semua informasi penting wajib tertangkap (recall 100%). Dibandingkan sebagai bilangan bulat, bukan pecahan.
+        return self.recall_panduan >= TARGET_RECALL_PANDUAN and self.info_tertangkap == self.info_harapan
 
 
 def evaluasi(

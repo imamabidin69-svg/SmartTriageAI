@@ -47,7 +47,7 @@ def baca_panduan(path: Path) -> Panduan:
     except ValueError as galat:
         raise PanduanTidakSesuaiError(f"Topik '{nama_topik}' di {path.name} tidak dikenal.") from galat
     kata_kunci = tuple(k.strip() for k in _baris_awalan(teks, "Kata kunci", path.name).split(",") if k.strip())
-    bagian = re.search(r"^## Pertanyaan inti\s*$(.*?)(?=^## |\Z)", teks, re.MULTILINE | re.DOTALL)
+    bagian = re.search(r"^## Pertanyaan inti\s*$(.*?)(?=(?:^## )|\Z)", teks, re.MULTILINE | re.DOTALL)
     pertanyaan = tuple(re.findall(r"^- (.+)$", bagian.group(1), re.MULTILINE)) if bagian else ()
     if not pertanyaan:
         raise PanduanTidakSesuaiError(f"Panduan {path.name} tidak punya daftar pertanyaan inti.")
