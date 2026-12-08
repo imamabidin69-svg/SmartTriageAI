@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+// Sejak Flutter 3.50 widget Material dan GlobalMaterialLocalizations dipindah ke paket material_ui.
+import 'package:material_ui/material_ui.dart';
 
 import 'router.dart';
 import 'tema.dart';
