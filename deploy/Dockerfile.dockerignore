@@ -1,0 +1,33 @@
+# Berkas abaian untuk deploy/Dockerfile (build context: root repo).
+# Prinsipnya: buang semuanya, lalu masukkan kembali hanya folder yang dipakai image.
+*
+
+!backend/
+!web/
+
+# Rahasia lokal. Jangan pernah masuk ke image.
+**/.env
+**/.env.*
+!backend/.env.example
+backend/simulator/perangkat-demo.json
+
+# Lingkungan dan hasil build lokal
+backend/.venv/
+**/__pycache__/
+**/*.pyc
+backend/.pytest_cache/
+backend/.ruff_cache/
+backend/.coverage
+backend/coverage.xml
+web/node_modules/
+web/dist/
+web/coverage/
+
+# Tidak dipakai saat aplikasi berjalan
+backend/tests/
+backend/ai_training/
+backend/docker/
+backend/docker-compose.yml
+backend/requirements-dev.in
+backend/requirements-dev.txt
+backend/requirements-dari-venv.txt

@@ -1,5 +1,5 @@
 # Dependensi pengembangan dan pengujian. Dikunci ke requirements-dev.txt lewat:
-# uv pip compile requirements-dev.in -o requirements-dev.txt --python-version 3.12
+# uv pip compile requirements-dev.in -o requirements-dev.txt --python-version 3.12 --python-platform linux
 -c requirements.txt
 -r requirements.in
 pytest==9.1.1

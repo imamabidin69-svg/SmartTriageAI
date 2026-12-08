@@ -1,5 +1,5 @@
 # Dependensi langsung backend. Versi lengkap (termasuk turunan) dikunci di
-# requirements.txt lewat: uv pip compile requirements.in -o requirements.txt --python-version 3.12
+# requirements.txt lewat: uv pip compile requirements.in -o requirements.txt --python-version 3.12 --python-platform linux
 flask==3.1.3
 flask-openapi3==4.3.2
 pydantic==2.14.0
@@ -26,5 +26,7 @@ pillow==13.0.0
 # Eir (Desain Tabel 6.1): Groq SDK untuk LLM openai/gpt-oss-20b dan Whisper. TF-IDF memakai scikit-learn di atas,
 # token tautan memakai itsdangerous yang sudah ikut Flask.
 groq==1.7.0
+# Server WSGI untuk produksi (image Docker di deploy/). Satu worker karena pembatas login disimpan di memori proses.
+gunicorn==27.0.1
 # Data zona waktu untuk zoneinfo (Asia/Jakarta). Linux sudah punya, Windows tidak.
 tzdata==2026.5

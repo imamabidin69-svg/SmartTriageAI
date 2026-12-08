@@ -25,7 +25,7 @@ python -m flask run --debug
 Backend berjalan di http://127.0.0.1:5000. Biarkan terminal ini terbuka. Untuk menghentikan: **Ctrl + C**.
 Perintah Flask harus dijalankan dari folder `backend`; dari folder lain muncul `Could not locate a Flask application`.
 
-Untuk memastikan backend hidup, jalankan di terminal lain (jangan lewat browser, lihat bagian 7):
+Untuk memastikan backend hidup, jalankan di terminal lain (jangan lewat browser, lihat bagian 8):
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:5000/api/v1/health    # status harus "ok"
@@ -257,7 +257,7 @@ Build Android butuh **NDK 28.2.13676358** dan **CMake 3.22.1**, karena salah sat
 Proyek ada di drive D: sedangkan cache pub Flutter ada di drive C:. Kompilasi Kotlin inkremental tidak bisa menangani
 berkas di dua drive berbeda dan gagal dengan pesan `this and base files have different roots`. Karena itu
 `android\gradle.properties` berisi `kotlin.incremental=false`; jangan dihapus. Build sedikit lebih lama, tapi stabil.
-Langkah bila pesan itu masih muncul ada di bagian 7.
+Langkah bila pesan itu masih muncul ada di bagian 8.
 
 ### Perintah umum
 
@@ -271,6 +271,14 @@ flutter devices             # melihat emulator atau HP yang terhubung
 ### Setelah pull Tahap 9 (sekali saja)
 
 Tahap 9 menambah paket `flutter_svg` untuk ikon dan ilustrasi, jadi dependensinya dipasang ulang dulu:
+
+```powershell
+flutter pub get
+```
+
+### Setelah pull Tahap 10 (sekali saja)
+
+Sejak Flutter 3.50 widget Material dipindah ke paket `material_ui`, jadi dependensinya dipasang ulang dulu:
 
 ```powershell
 flutter pub get
@@ -373,7 +381,31 @@ npm run build
 
 ---
 
-## 6. Git (dikerjakan sendiri)
+## 6. Image Docker produksi (untuk Railway)
+
+Image berisi backend Flask dan hasil build web, sama dengan yang nanti dijalankan Railway. Langkah uji lengkap
+(basis data uji, berkas variabel, dan yang harus dicek) ada di `CATATAN-DEPLOY-RAILWAY.md` bagian 3.
+
+```powershell
+cd D:\Kuliah\S3\S3\SmartTriageAI
+docker build -f deploy/Dockerfile -t smarttriage:lokal .    # build image
+docker images smarttriage                                   # melihat ukuran image
+docker rm -f smarttriage-uji                                # mematikan container uji
+```
+
+Setelah `backend\requirements.in` diubah, kunci ulang versinya dengan uv (dipasang sekali dengan
+`py -3.12 -m pip install --user uv==0.13.13`), lalu pasang ke venv:
+
+```powershell
+cd D:\Kuliah\S3\S3\SmartTriageAI\backend
+py -3.12 -m uv pip compile requirements.in -o requirements.txt --python-version 3.12 --python-platform linux
+py -3.12 -m uv pip compile requirements-dev.in -o requirements-dev.txt --python-version 3.12 --python-platform linux
+python -m pip install -r requirements-dev.txt
+```
+
+---
+
+## 7. Git (dikerjakan sendiri)
 
 ```powershell
 cd D:\Kuliah\S3\S3\SmartTriageAI
@@ -390,7 +422,7 @@ Sebelum `git add`, pastikan `git status` tidak menampilkan `.env`, `.venv`, `nod
 
 ---
 
-## 7. Bila ada masalah
+## 8. Bila ada masalah
 
 | Gejala | Penyebab dan solusi |
 |---|---|
