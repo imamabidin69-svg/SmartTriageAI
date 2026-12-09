@@ -12,7 +12,7 @@ Satu proyek Railway berisi:
 |---|---|
 | `Postgres` | PostgreSQL bawaan Railway |
 | `app` | Image dari `deploy/Dockerfile`. Web React di-build, lalu Flask + Gunicorn menyajikan API (`/api/v1/...`) dan web dari origin yang sama |
-| `pembersih` (opsional) | Image yang sama, dijalankan sebagai cron harian `flask --app run bersihkan-pengukuran` |
+| `pembersih` | Image yang sama, dijalankan sebagai cron harian `flask --app run bersihkan-pengukuran` |
 
 ## 2. Isi image
 
@@ -132,15 +132,23 @@ Semua langkah ini dikerjakan pemilik proyek di dashboard Railway. Nilai rahasia 
 10. Setelah semuanya jalan, putuskan proyek Vercel dari GitHub (Vercel > Project > Settings > Git > Disconnect) atau
     hapus proyeknya, lalu ganti tautan di bagian About repo GitHub.
 
-### Service `pembersih` (opsional)
+Di proyek yang sedang berjalan, service `app` bernama `SmartTriageAI`.
 
-Pengukuran mentah perangkat hanya perlu disimpan 7 hari. Untuk membersihkannya otomatis:
+### Service `pembersih`
 
-1. Tambahkan service kedua dari repo yang sama, beri nama `pembersih`.
-2. Variables: `RAILWAY_DOCKERFILE_PATH=deploy/Dockerfile`, `APP_ENV=production`, `SECRET_KEY`, `JWT_SECRET_KEY`, dan
-   `DATABASE_URL` (boleh berupa variabel referensi ke service `app`).
+Pengukuran mentah perangkat hanya perlu disimpan 7 hari. Service ini sudah dibuat dan membersihkannya otomatis:
+
+1. Buat **Empty Service** dulu, beri nama `pembersih`, lalu terapkan. Repo baru disambungkan setelah variabel dan
+   pengaturan diisi, supaya build pertama langsung memakai Dockerfile, bukan Railpack.
+2. Variables: `RAILWAY_DOCKERFILE_PATH=deploy/Dockerfile`, `APP_ENV=production`, lalu tiga variabel referensi supaya
+   rahasia tidak ditulis dua kali: `DATABASE_URL=${{SmartTriageAI.DATABASE_URL}}`,
+   `SECRET_KEY=${{SmartTriageAI.SECRET_KEY}}`, dan `JWT_SECRET_KEY=${{SmartTriageAI.JWT_SECRET_KEY}}`. Role
+   `smarttriage_app` sudah punya hak hapus di tabel pengukuran, jadi `DATABASE_URL_MIGRASI` tidak perlu.
 3. Settings: **Start command** `flask --app run bersihkan-pengukuran`, **Cron schedule** `0 19 * * *` (jadwal Railway
    memakai UTC, jadi ini pukul 02.00 WIB). Health check dikosongkan dan domain publik tidak dibuat.
+4. Sambungkan repo, branch `main`, lalu deploy. Tab **Cron Runs** punya tombol **Run now** untuk mencoba; lognya
+   berakhir dengan baris `... pengukuran yang lebih lama dari 7 hari dihapus.` Peringatan `GROQ_API_KEY kosong` di
+   log ini wajar karena pembersih tidak memakai Eir.
 
 ## 5. Yang perlu diperhatikan
 
