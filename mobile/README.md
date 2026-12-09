@@ -19,7 +19,7 @@ memakai REST API backend Flask yang sama dengan aplikasi web, dengan token Beare
 
 ## Teknologi
 
-Flutter 3.47 (Dart 3.13), Riverpod 3, go_router 18, dio 5, flutter_secure_storage 11, image_picker, qr_flutter.
+Flutter 3.50 (Dart 3.14) dengan paket material_ui, Riverpod 3, go_router 18, dio 5, flutter_secure_storage 11, image_picker, qr_flutter.
 Klien API dibangkitkan dari spesifikasi OpenAPI backend dengan swagger_parser, json_serializable, dan retrofit.
 Semua versi dikunci persis di `pubspec.yaml` dan `pubspec.lock`.
 

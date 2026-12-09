@@ -230,8 +230,7 @@ yang memprosesnya; worker Gunicorn lain menyesuaikan paling lambat 60 detik kemu
 
 `seed-demo` hanya membuat akun yang belum ada; password akun yang sudah ada tidak diubah. Bila login ditolak padahal
 password sudah sesuai `.env`, berarti akun dibuat sebelum `.env` diisi. Samakan lewat `python -m flask shell`
-(perintah lengkapnya ada di `PERINTAH-TERMINAL.md`). Akun di README root milik prototipe Next.js lama dan tidak
-berlaku di backend ini.
+(perintah lengkapnya ada di `PERINTAH-TERMINAL.md`). Akun prototipe Next.js lama tidak berlaku di backend ini.
 
 `flask seed-demo --dengan-pasien` menambahkan delapan pasien ICU simulasi di bed ICU-1 sampai ICU-8 (nama fiktif,
 tanpa NIK), lengkap dengan diagnosis masuk dan observasi. Isinya mencakup pasien yang belum dinilai, kenaikan level
@@ -268,6 +267,6 @@ Versi dependensi dikunci di `requirements.txt` dan `requirements-dev.txt`. Untuk
 ubah `requirements.in` atau `requirements-dev.in`, lalu bangkitkan ulang:
 
 ```bash
-uv pip compile requirements.in -o requirements.txt --python-version 3.12
-uv pip compile requirements-dev.in -o requirements-dev.txt --python-version 3.12
+uv pip compile requirements.in -o requirements.txt --python-version 3.12 --python-platform linux
+uv pip compile requirements-dev.in -o requirements-dev.txt --python-version 3.12 --python-platform linux
 ```

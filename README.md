@@ -1,92 +1,163 @@
 # SmartTriage AI
 
-Sistem bantu triase pasien untuk IGD dan Puskesmas. Perawat mencatat gejala dan tanda vital, sistem memberi rekomendasi tingkat kegawatan beserta alasannya, dan Dokter Penanggung Jawab (DPJ) memvalidasi sebelum hasil itu dipakai, khusus kasus kritis, validasi DPJ wajib, tidak bisa disetujui sendiri oleh Perawat.
+Sistem bantu prioritas pasien di Unit Perawatan Intensif (ICU). Perawat mencatat observasi tanda vital, sistem
+menilai level prioritas (Kritis, Tinggi, Sedang, Rendah) beserta alasannya, lalu dokter menyetujui atau mengoreksi
+penilaian itu. Papan prioritas menunjukkan pasien mana yang perlu ditangani lebih dulu. Keputusan akhir tetap di
+tangan dokter.
 
-Proyek Tugas Akhir mata kuliah Pemrograman Web, D3 Teknik Informatika Kab. Madiun, Sekolah Vokasi UNS — Imam Abidin (V3925008).
+Proyek Tugas Akhir mata kuliah Pemrograman Web, D3 Teknik Informatika Kab. Madiun, Sekolah Vokasi UNS — Imam Abidin
+(V3925008).
 
-**Live:** https://smart-triage-ai-eta.vercel.app
+**Live:** https://smarttriageai-production.up.railway.app
 **Repo:** https://github.com/imamabidin69-svg/SmartTriageAI
 
-> **Catatan versi 3.0.** Isi README ini menjelaskan prototipe Next.js lama yang masih disimpan sebagai acuan
-> tampilan. Sistem versi 3.0 (SKPL v3.0, Desain Arsitektur Backend v2.0) ada di tiga folder:
-> [`backend/`](backend/README.md) untuk Flask dan REST API, [`web/`](web/README.md) untuk web admin dan halaman Eir,
-> serta [`mobile/`](mobile/README.md) untuk aplikasi Android perawat dan dokter. Akun demo di tabel bawah hanya
-> berlaku di prototipe; akun demo versi 3.0 ada di `backend/README.md`. Kumpulan perintah terminal untuk Windows
-> ada di [`PERINTAH-TERMINAL.md`](PERINTAH-TERMINAL.md).
+> Lingkup awal di SKPL adalah triase IGD. Atas masukan dosen, fokusnya dipindah ke ICU tanpa menambah aktor atau
+> tabel baru. Alasan dan pemetaan kebutuhannya ada di [`CATATAN-PERUBAHAN-ICU.md`](CATATAN-PERUBAHAN-ICU.md).
 
-## Peran Pengguna
+## Bagian sistem
 
-Ada tujuh peran, masing-masing dengan halaman dan wewenang sendiri: Perawat menginput triase dan mendaftarkan pasien darurat; DPJ memvalidasi dan mengoreksi kasus kritis; Petugas Pendaftaran mengurus identitas pasien; Admin Faskes mengelola akun staf dan melihat laporan fasilitasnya; Super Admin mengatur seluruh faskes serta konfigurasi model AI; Auditor melihat log aktivitas lintas-faskes; dan Dinas Kesehatan mengakses laporan regional secara read-only. Wewenang tiap peran ditegakkan di server (Route Handler), bukan cuma disembunyikan di tampilan — jadi tidak bisa dilewati dengan memanggil API langsung.
+| Folder | Isi | Pengguna |
+|---|---|---|
+| [`backend/`](backend/README.md) | REST API Flask (`/api/v1`), PostgreSQL, model AI, dan penyaji aplikasi web | semua aplikasi |
+| [`web/`](web/README.md) | Web admin ICU (React, bisa dipasang sebagai PWA) dan halaman Eir | admin, keluarga pasien |
+| [`mobile/`](mobile/README.md) | Aplikasi Android (Flutter) | perawat, dokter |
+| [`deploy/`](CATATAN-DEPLOY-RAILWAY.md) | Dockerfile satu image untuk backend dan web | hosting Railway |
 
-## Menjalankan Secara Lokal
+Ada empat jenis pengguna:
 
-```bash
-npm install
-cp .env.example .env.local   # isi SESSION_SECRET dengan string acak
-npm run dev                  # http://localhost:3000
-```
+- **Perawat** (Android): pasien masuk ICU, observasi tanda vital, pindai layar alat, kode QR Eir untuk keluarga.
+- **Dokter** (Android): menyetujui atau mengoreksi penilaian, mulai tindakan, dan mengeluarkan pasien dari ICU.
+- **Admin ICU** (web): kelola staf, perangkat di samping bed, pengaturan penilaian, rekap dengan ekspor CSV, dan log
+  audit.
+- **Keluarga pasien** (web, tanpa akun): menjawab pertanyaan Eir tentang riwayat pasien lewat ketikan atau suara.
 
-Untuk build produksi: `npm run build && npm start`.
+Wewenang tiap peran diperiksa di server. Akun perawat dan dokter ditolak di web, akun admin ditolak di Android.
 
-Login memakai email dan password sungguhan (di-hash dengan scrypt). Akun demo khusus prototipe ini (tidak berlaku
-di backend Flask versi 3.0):
+## Cara kerja penilaian
 
-| Peran | Email | Password | Faskes |
-|---|---|---|---|
-| Admin Faskes | admin1@smarttriage.demo | Admin12345 | Puskesmas Kecamatan Madiun Lor |
-| Perawat | perawat1@smarttriage.demo | Perawat123 | Puskesmas Kecamatan Madiun Lor |
-| DPJ | dpj1@smarttriage.demo | Dokter1234 | Puskesmas Kecamatan Madiun Lor |
-| Petugas Pendaftaran | pendaftaran1@smarttriage.demo | Daftar123 | Puskesmas Kecamatan Madiun Lor |
-| Admin Faskes | admin2@smarttriage.demo | Admin56789 | RSUD Dolopo |
-| Super Admin | superadmin@smarttriage.demo | SuperAdmin1 | Kantor Pusat |
-| Auditor | auditor@smarttriage.demo | Auditor123 | Kantor Pusat |
-| Dinas Kesehatan | dinkes@smarttriage.demo | DinasKes1 | Kantor Pusat |
+- **Skor NEWS2** dihitung dari laju napas, saturasi, oksigen tambahan, tekanan sistolik, nadi, kesadaran, dan suhu.
+  Ambang levelnya bisa diubah admin.
+- **Model Random Forest** yang dilatih dengan data PhysioNet/CinC Challenge 2019 menghitung peluang pasien
+  memburuk dalam 6 jam, beserta tiga faktor penjelas dari SHAP. AUROC pada 8.067 pasien uji: 0,736.
+- **Level akhir** diambil dari yang lebih tinggi antara NEWS2 dan model. Kalau berkas model tidak tersedia,
+  sistem tetap berjalan dengan NEWS2 saja.
+- **Persetujuan dokter** wajib untuk penilaian awal dan setiap kali level naik. Observasi yang levelnya tetap atau
+  turun langsung tercatat. Semua keputusan masuk log audit yang tidak bisa diubah oleh aplikasi.
+- **Perangkat di samping bed** bisa mengirim tanda vital langsung. Median 5 menit terakhir dipakai untuk penilaian
+  sementara. Kalau hasilnya lebih buruk, pasien naik di papan prioritas dan perawat diminta mengobservasi ulang.
+  Simulator perangkat ada di `backend/simulator/`.
+- **Pembaca layar alat** (YOLO format ONNX) membaca angka dari foto tensimeter, oksimeter, dan termometer. Foto
+  hanya diproses di memori lalu dibuang.
+- **Eir** menggali riwayat pasien dari keluarga (kronologi, penyakit, obat rutin, alergi). Informasi penting
+  seperti alergi obat atau pengencer darah ditandai dengan aturan tanpa LLM, lalu pertanyaan berikutnya disusun
+  lewat Groq. Nama dan NIK dibuang dari teks sebelum dikirim, dan Eir dilarang memberi diagnosis atau saran obat.
 
-Registrasi akun baru hanya bisa dilakukan Admin Faskes dari dalam sistem, tidak ada pendaftaran publik.
+Rincian tiap bagian, termasuk daftar endpoint, ada di [`backend/README.md`](backend/README.md).
 
-## Arsitektur
+## Teknologi
 
-Dibangun dengan Next.js App Router, sebagian besar halaman adalah React Server Component yang mengambil data langsung di server, komponen klien dipakai seminimal mungkin hanya untuk bagian yang benar-benar interaktif (form, toggle, tombol aksi). State dipisah tegas: Zustand untuk preferensi tampilan (tema, filter yang dipilih), TanStack Query untuk data dari server (antrean, daftar staf, notifikasi), dengan cache invalidation otomatis tiap kali ada perubahan.
+- **Backend:** Python 3.12, Flask 3.1, flask-openapi3 (Pydantic), SQLAlchemy 2, Alembic, PostgreSQL 16,
+  scikit-learn, SHAP, ONNX Runtime, Gunicorn.
+- **Web:** React 19, TypeScript strict, Vite, React Router 7, TanStack Query 5, Zustand, Zod, Tailwind CSS 4,
+  vite-plugin-pwa.
+- **Mobile:** Flutter 3.50 (Dart 3.14), Riverpod, go_router, dio, klien API yang dibangkitkan dari OpenAPI.
 
-Komunikasi data lewat Route Handler (`app/api/**`) sebagai REST API, divalidasi Zod di kedua ujung, skema yang sama dipakai untuk memvalidasi request di server maupun memparse response di klien, jadi kalau bentuk data berubah di satu sisi, TypeScript langsung menandai galat di sisi lain. Satu hal yang perlu diperhatikan kalau mengembangkan lebih lanjut: Route Handler dan Server Component dikompilasi sebagai target terpisah oleh Next.js, jadi keduanya tidak otomatis berbagi state modul in-memory, `lib/server-api.ts` menyiasati ini dengan membuat Server Component memanggil Route Handler lewat HTTP juga, sama seperti komponen klien, supaya Route Handler tetap jadi satu-satunya sumber data yang benar.
-
-Data triase, akun, dan pasien dipisah per faskes (`faskesId` di tiap record) — admin dan staf satu faskes tidak bisa melihat data faskes lain sama sekali. `tsconfig.json` memakai `strict` dan `noUncheckedIndexedAccess` penuh.
+Web dan API disajikan dari origin yang sama, jadi login web memakai cookie HttpOnly dengan token CSRF tanpa
+pengaturan CORS. Aplikasi Android memakai token Bearer yang disimpan di `flutter_secure_storage`.
 
 ## Keamanan
 
-Cookie sesi ditandatangani HMAC-SHA256 (`lib/session-cookie.ts`) supaya tidak bisa diubah manual lewat DevTools untuk eskalasi peran. Login dibatasi 5 percobaan gagal per 15 menit per kombinasi IP dan email. Header keamanan standar (X-Frame-Options, CSP, dll) diterapkan lewat `next.config.ts`. `SESSION_SECRET` dibaca dari environment variable server-side, tidak pernah ikut ter-bundle ke kode klien, dan aplikasi sengaja menolak start di produksi kalau variabel ini belum diset.
+- Password di-hash dengan scrypt. Login dibatasi 5 kali gagal dalam 15 menit per email dan per alamat IP.
+- Access token berlaku 15 menit, refresh token 8 jam.
+- Aplikasi memakai role basis data terpisah dari pemilik skema. Role aplikasi hanya bisa membaca dan menambah log
+  audit, tidak bisa mengubah atau menghapusnya. Health check ikut memeriksa hal ini.
+- Header CSP ketat (`script-src 'self'`, tanpa skrip inline) dan HSTS di produksi.
+- Rahasia hanya ada di `.env` lokal atau variabel Railway, tidak pernah masuk repo. Contohnya ada di
+  `backend/.env.example`.
 
-## Build Tools & Kualitas Kode
+## Menjalankan di laptop
 
-Linting dan formatting pakai Biome (`npm run biome:check`). Pipeline CI (`.github/workflows/ci.yml`) menjalankan Biome, type-check TypeScript, build produksi, dan scan SonarQube Cloud pada setiap push — semuanya lolos, termasuk Quality Gate SonarQube PASSED. Deployment ke Vercel otomatis lewat integrasi GitHub setiap push ke `main`.
+Butuh Python 3.12, Node.js 22, Docker Desktop (untuk PostgreSQL), dan Flutter bila ingin menjalankan aplikasi
+Android. Ringkasnya:
 
-Ada juga proyek Vite terpisah (`smarttriage-vite/`) yang membangun ulang alur inti sebagai SPA mandiri dengan Rolldown dan Biome, untuk keperluan praktikum build tools generasi baru.
-
-## Struktur Proyek
-
+```powershell
+cd backend
+Copy-Item .env.example .env        # isi rahasia dan password akun demo
+docker compose up -d db
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+python -m flask db upgrade
+python -m flask seed-demo --dengan-pasien
+python -m flask run --debug        # http://127.0.0.1:5000/api/v1/health
 ```
-app/
-├── login/, lupa-password/              # Halaman publik
-├── (protected)/                        # Wajib login — layout & sidebar bersama
-│   ├── dashboard/, triase/             # Alur triase inti
-│   ├── pasien/, riwayat-pasien/, asesmen-visual/
-│   ├── admin/staff/, admin/laporan/    # Admin Faskes
-│   ├── superadmin/, auditor/, dinas-kesehatan/
-│   └── profil/
-├── api/                                # Route Handler (REST + Zod)
-└── proxy.ts                            # Route guard (dulu middleware.ts)
 
-lib/
-├── schemas/                            # Skema Zod — dipakai klien & server
-├── data/                               # Store in-memory per domain
-├── classify.ts, poli-assignment.ts     # Mesin rekomendasi AI
-├── session.ts, session-cookie.ts, rate-limit.ts
-└── api-client.ts, server-api.ts        # Lapisan fetch
+Langkah lengkap untuk tiap bagian ada di README masing-masing folder. Kumpulan perintah PowerShell untuk Windows,
+termasuk pemecahan masalah, ada di [`PERINTAH-TERMINAL.md`](PERINTAH-TERMINAL.md).
 
-components/, hooks/                     # Komponen & TanStack Query hooks per domain
-docs/                                   # Dokumen matriks SRS per modul
+### Akun demo
+
+`flask seed-demo` membuat tiga akun. Password diambil dari `.env`, jadi tidak ditulis di sini.
+
+| Peran | Email | Dipakai di |
+|---|---|---|
+| Admin | admin@smarttriage.demo | web |
+| Perawat | perawat@smarttriage.demo | Android |
+| Dokter | dokter@smarttriage.demo | Android |
+
+`--dengan-pasien` menambahkan delapan pasien ICU simulasi di bed ICU-1 sampai ICU-8 dengan nama fiktif.
+
+## Deploy
+
+Sistem berjalan di Railway sebagai satu image Docker (`deploy/Dockerfile`). Image ini membangun web dengan Node,
+lalu menjalankan Flask dengan Gunicorn sebagai pengguna non-root. PostgreSQL memakai layanan Postgres Railway.
+Migrasi dijalankan otomatis sebelum setiap deploy, dan Railway memeriksa `/api/v1/health` sebelum versi baru
+dipakai. Langkah dan variabel yang perlu diisi ada di [`CATATAN-DEPLOY-RAILWAY.md`](CATATAN-DEPLOY-RAILWAY.md).
+
+APK Android untuk server Railway dibuat dengan:
+
+```powershell
+cd mobile
+flutter build apk --release --dart-define=API_BASE_URL=https://smarttriageai-production.up.railway.app
 ```
+
+## Kualitas kode
+
+CI GitHub Actions (`.github/workflows/ci.yml`) berjalan pada setiap push dan pull request:
+
+- **backend:** Ruff dan pytest dengan PostgreSQL 16 sungguhan (coverage minimal 80%);
+- **web:** Biome, pemeriksaan tipe TypeScript, Vitest (coverage minimal 80%), dan build;
+- **mobile:** `flutter analyze` dan `flutter test`;
+- **image:** build image Docker;
+- **prototipe:** lint, tes, dan build prototipe Next.js lama;
+- **SonarCloud:** analisis semua bagian dengan laporan coverage dari ketiga aplikasi.
+
+Semua action dikunci ke commit SHA.
+
+## Dokumen lain
+
+| Berkas | Isi |
+|---|---|
+| [`CATATAN-PERUBAHAN-ICU.md`](CATATAN-PERUBAHAN-ICU.md) | Alasan pindah dari IGD ke ICU, pemetaan kebutuhan SKPL, dan batasan |
+| [`CATATAN-PERUBAHAN-PERANGKAT.md`](CATATAN-PERUBAHAN-PERANGKAT.md) | Tanda vital langsung dari perangkat di samping bed |
+| [`CATATAN-PERUBAHAN-VISUAL.md`](CATATAN-PERUBAHAN-VISUAL.md) | Panduan tampilan web dan mobile |
+| [`CATATAN-DEPLOY-RAILWAY.md`](CATATAN-DEPLOY-RAILWAY.md) | Image Docker dan langkah hosting di Railway |
+| [`PERINTAH-TERMINAL.md`](PERINTAH-TERMINAL.md) | Perintah PowerShell untuk semua bagian |
+| [`backend/ai_training/README.md`](backend/ai_training/README.md) | Pelatihan dan evaluasi model perburukan, YOLO, dan Eir |
 
 ## Keterbatasan
 
-Data tersimpan in-memory di server, bukan database sungguhan, reset tiap server di-restart. Konfigurasi model AI (halaman Super Admin) memang benar-benar memengaruhi hasil klasifikasi, tapi asesmen pasien tidak sadar tetap memakai pipeline yang sama dengan input triase biasa, bukan model computer vision terpisah. Content-Security-Policy masih mengizinkan `unsafe-inline` untuk script karena Next.js menyuntikkan skrip hidrasi inline; pengetatan penuh butuh setup nonce per-request. Password staf baru ditampilkan langsung di form (bukan lewat email undangan) — sengaja begitu supaya Admin bisa langsung menyampaikan ke staf terkait.
+- Semua data pasien adalah data simulasi. Jumlah bed (8) juga angka simulasi.
+- Model perburukan memakai `SepsisLabel` PhysioNet sebagai pendekatan "akan memburuk", dan datanya berasal dari
+  pasien dewasa di Amerika Serikat.
+- Angka dari foto bedside monitor belum diisi otomatis karena tata letak layarnya berbeda antar merek.
+- Panduan pertanyaan dan pola informasi penting Eir masih draf dan perlu ditinjau tenaga medis sebelum dipakai di
+  ICU sungguhan.
+- Setelah password diganti, token yang sudah terbit tetap berlaku sampai kedaluwarsa karena backend tidak menyimpan
+  daftar token yang dicabut.
+
+## Prototipe lama
+
+Folder `app/`, `components/`, `hooks/`, `lib/`, dan `ml-service/` di root berisi prototipe Next.js versi IGD dan
+Puskesmas. Prototipe ini disimpan sebagai acuan tampilan dan tidak dipakai sistem ICU. Datanya disimpan di memori
+dan akun demonya tidak berlaku di backend Flask.
