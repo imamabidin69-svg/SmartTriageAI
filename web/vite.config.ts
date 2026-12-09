@@ -39,6 +39,10 @@ export default defineConfig({
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [],
+        // registerSW.js mode script tidak mengirim pesan SKIP_WAITING, jadi tanpa dua opsi ini
+        // service worker versi baru tertahan dan pengguna terus melihat tampilan lama setelah deploy.
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],
