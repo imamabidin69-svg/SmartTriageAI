@@ -108,17 +108,12 @@ describe("Penjaga halaman admin", () => {
     expect(container.querySelector('[data-ilustrasi="koneksi_putus"]')).not.toBeNull();
   });
 
-  it("panel ilustrasi, cara kerja sistem, dan nama unit ICU (Tahap 9)", async () => {
+  it("panel ilustrasi dan nama unit ICU tanpa teks tambahan (Tahap 9)", async () => {
     const { container } = renderRute("/login");
     expect(await screen.findByText("Unit Perawatan Intensif")).toBeInTheDocument();
     expect(screen.queryByText(/Gawat Darurat/)).not.toBeInTheDocument();
-    for (const teks of [
-      "NEWS2 dan model AI menilai setiap observasi",
-      "Tanda vital langsung dari perangkat di samping bed",
-      "Keputusan akhir tetap di tangan dokter",
-    ]) {
-      expect(screen.getByText(teks)).toBeInTheDocument();
-    }
+    expect(screen.queryByText("Gunakan akun admin yang terdaftar.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Keputusan akhir tetap di tangan dokter")).not.toBeInTheDocument();
     expect(container.querySelector('[data-ilustrasi="masuk"]')).not.toBeNull();
   });
 });
