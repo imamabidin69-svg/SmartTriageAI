@@ -185,4 +185,27 @@ void main() {
     expect(() => Tanda('Terhubung', warna: Warna.teksSamar), throwsAssertionError);
     expect(const Tanda('Terhubung', warna: Warna.teksSamar, penanda: GarisDetak()).penanda, isA<GarisDetak>());
   });
+
+  testWidgets('label pilihan chip terbaca: gelap bila tidak dipilih, putih bila dipilih', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: temaAplikasi(),
+        home: Scaffold(
+          body: Wrap(
+            children: [
+              ChoiceChip(label: const Text('Tensimeter'), selected: true, onSelected: (_) {}),
+              ChoiceChip(label: const Text('Oksimeter'), selected: false, onSelected: (_) {}),
+            ],
+          ),
+        ),
+      ),
+    );
+    Color? warna(String teks) => tester
+        .widget<RichText>(find.descendant(of: find.text(teks), matching: find.byType(RichText)))
+        .text
+        .style
+        ?.color;
+    expect(warna('Tensimeter'), Colors.white);
+    expect(warna('Oksimeter'), Warna.teks);
+  });
 }

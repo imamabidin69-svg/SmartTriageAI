@@ -210,8 +210,13 @@ ThemeData temaAplikasi() {
       side: const BorderSide(color: Warna.garisIsian),
       shape: sudut,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-      labelStyle: WidgetStateTextStyle.resolveWith(
-        (state) => _gaya(15, FontWeight.w700, warna: state.contains(WidgetState.selected) ? Colors.white : Warna.teks),
+      // Chip hanya menyelesaikan warna label per status, bukan seluruh TextStyle, jadi statusnya ditaruh di warna.
+      labelStyle: _gaya(
+        15,
+        FontWeight.w700,
+        warna: WidgetStateColor.resolveWith(
+          (state) => state.contains(WidgetState.selected) ? Colors.white : Warna.teks,
+        ),
       ),
     ),
     dialogTheme: DialogThemeData(
