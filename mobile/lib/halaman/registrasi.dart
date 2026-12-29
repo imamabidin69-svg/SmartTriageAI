@@ -33,6 +33,7 @@ class HalamanRegistrasi extends ConsumerStatefulWidget {
 class _HalamanRegistrasiState extends ConsumerState<HalamanRegistrasi> {
   final _form = GlobalKey<FormState>();
   final _formBed = GlobalKey<FormState>();
+  final _kunciKelamin = GlobalKey();
   final _bed = TextEditingController();
   final _diagnosis = TextEditingController();
   RegistrasiRequestAsalRuangan? _asal;
@@ -139,10 +140,18 @@ class _HalamanRegistrasiState extends ConsumerState<HalamanRegistrasi> {
   }
 
   Future<void> _daftarkanBaru() async {
-    final bedValid = _bedValid();
-    final formValid = _form.currentState!.validate();
+    setState(() => _dicoba = true);
+    final kolomSalah = [..._formBed.currentState!.validateGranularly(), ..._form.currentState!.validateGranularly()];
     final tanggalOk = !_tahuTanggalLahir || _tanggalLahir != null;
-    if (!bedValid || !formValid || _kelamin == null || !tanggalOk) return;
+    if (kolomSalah.isNotEmpty || _kelamin == null || !tanggalOk) {
+      // Tombolnya di paling bawah, sedangkan isian yang salah bisa sudah tergulir keluar layar. Tanggal lahir ada
+      // tepat di bawah jenis kelamin, jadi keduanya terlihat bersama.
+      final tujuan = kolomSalah.isEmpty ? _kunciKelamin.currentContext : kolomSalah.first.context;
+      if (tujuan != null) {
+        unawaited(Scrollable.ensureVisible(tujuan, alignment: 0.1, duration: const Duration(milliseconds: 300)));
+      }
+      return;
+    }
     final usia = _tahuTanggalLahir ? null : int.parse(_usia.text.trim());
     final data = RegistrasiRequest(
       idPasien: null,
@@ -233,210 +242,215 @@ class _HalamanRegistrasiState extends ConsumerState<HalamanRegistrasi> {
     final hasilCari = _hasilCari;
     return Scaffold(
       appBar: AppBar(title: const Text('Pasien Masuk ICU')),
-      body: ListView(
+      // Bukan ListView: form bed yang tergulir keluar layar akan dilepas dan tidak bisa diperiksa saat disimpan.
+      body: SingleChildScrollView(
         padding: const EdgeInsets.only(top: 12, bottom: 24),
-        children: [
-          KartuBagian(
-            judul: 'Data masuk ICU',
-            child: Form(
-              key: _formBed,
-              autovalidateMode: _dicoba ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextFormField(
-                    key: const ValueKey('nomor-bed'),
-                    controller: _bed,
-                    textCapitalization: TextCapitalization.characters,
-                    decoration: InputDecoration(
-                      labelText: 'Nomor bed',
-                      hintText: 'Misalnya ICU-3',
-                      errorText: galat?.field('nomor_bed'),
-                    ),
-                    validator: (teks) => periksaNomorBed(teks ?? ''),
-                  ),
-                  const SizedBox(height: 18),
-                  DropdownButtonFormField<RegistrasiRequestAsalRuangan>(
-                    key: const ValueKey('asal-ruangan'),
-                    initialValue: _asal,
-                    isExpanded: true,
-                    style: Theme.of(context).textTheme.bodyLarge,
-                    hint: const Text('Pilih asal ruangan', style: TextStyle(color: Warna.teksSamar)),
-                    decoration: const InputDecoration(labelText: 'Asal ruangan (opsional)'),
-                    items: [
-                      for (final asal in RegistrasiRequestAsalRuangan.$valuesDefined)
-                        DropdownMenuItem(value: asal, child: Text(labelAsalRuangan(asal))),
-                    ],
-                    onChanged: (asal) => setState(() => _asal = asal),
-                  ),
-                  const SizedBox(height: 18),
-                  TextFormField(
-                    key: const ValueKey('diagnosis-masuk'),
-                    controller: _diagnosis,
-                    maxLength: 200,
-                    decoration: InputDecoration(
-                      labelText: 'Diagnosis masuk (opsional)',
-                      errorText: galat?.field('diagnosis_masuk'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          KartuBagian(
-            judul: 'Pasien lama',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  key: const ValueKey('cari-pasien'),
-                  controller: _cari,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => _jalankanCari(),
-                  decoration: InputDecoration(
-                    labelText: 'Cari nama atau NIK',
-                    suffixIcon: _mencari
-                        ? const Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(strokeWidth: 2))
-                        : IconButton(tooltip: 'Cari', icon: const Icon(Icons.search), onPressed: _jalankanCari),
-                  ),
-                ),
-                if (hasilCari != null) ...[
-                  const SizedBox(height: 8),
-                  if (hasilCari.isEmpty)
-                    const Text(
-                      'Pasien tidak ditemukan. Daftarkan sebagai pasien baru di bawah.',
-                      style: TextStyle(color: Warna.teksRedup),
-                    )
-                  else
-                    for (final pasien in hasilCari)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        shape: const Border(bottom: BorderSide(color: Warna.garisLembut)),
-                        title: Text(pasien.nama),
-                        subtitle: Text(
-                          [
-                            if (pasien.usia != null) '${pasien.usia} th',
-                            labelKelamin(pasien.jenisKelamin),
-                            if (pasien.nikTersamar != null) 'NIK ${pasien.nikTersamar}',
-                            if (pasien.idKunjunganAktif != null) 'masih di ICU',
-                          ].join(' · '),
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        enabled: !_sibuk,
-                        onTap: () => _pilihPasienLama(pasien),
-                      ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          KartuBagian(
-            judul: 'Pasien baru',
-            child: Form(
-              key: _form,
-              autovalidateMode: _dicoba ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (galat != null && galat.pesanField.isEmpty) ...[
-                    KotakPesan(galat.pesan),
-                    const SizedBox(height: 12),
-                  ],
-                  TextFormField(
-                    key: const ValueKey('nama'),
-                    controller: _nama,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(labelText: 'Nama', errorText: galat?.field('nama')),
-                    validator: (teks) => periksaPanjang(teks ?? '', min: 1, maks: 120, nama: 'Nama'),
-                  ),
-                  const SizedBox(height: 18),
-                  const Text('Jenis kelamin', style: TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  SegmentedButton<JenisKelamin>(
-                    segments: const [
-                      ButtonSegment(value: JenisKelamin.lakiLaki, label: Text('Laki-laki')),
-                      ButtonSegment(value: JenisKelamin.perempuan, label: Text('Perempuan')),
-                    ],
-                    selected: {?_kelamin},
-                    emptySelectionAllowed: true,
-                    showSelectedIcon: false,
-                    onSelectionChanged: (pilihan) => setState(() => _kelamin = pilihan.firstOrNull),
-                  ),
-                  if ((_dicoba && _kelamin == null) || galat?.field('jenis_kelamin') != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        galat?.field('jenis_kelamin') ?? 'Pilih jenis kelamin.',
-                        style: const TextStyle(color: Warna.galat, fontSize: 13, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Tanggal lahir diketahui'),
-                    value: _tahuTanggalLahir,
-                    onChanged: (nilai) => setState(() => _tahuTanggalLahir = nilai),
-                  ),
-                  if (_tahuTanggalLahir)
-                    InputDecorator(
-                      decoration: InputDecoration(
-                        labelText: 'Tanggal lahir',
-                        errorText:
-                            galat?.field('tanggal_lahir') ??
-                            (_dicoba && _tanggalLahir == null ? 'Pilih tanggal lahir.' : null),
-                      ),
-                      child: InkWell(
-                        onTap: _pilihTanggal,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(_tanggalLahir == null ? 'Pilih tanggal' : tanggalSaja(_tanggalLahir!)),
-                            ),
-                            const Icon(Icons.calendar_today_outlined, size: 20),
-                          ],
-                        ),
-                      ),
-                    )
-                  else
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            KartuBagian(
+              judul: 'Data masuk ICU',
+              child: Form(
+                key: _formBed,
+                autovalidateMode: _dicoba ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     TextFormField(
-                      key: const ValueKey('perkiraan-usia'),
-                      controller: _usia,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      key: const ValueKey('nomor-bed'),
+                      controller: _bed,
+                      textCapitalization: TextCapitalization.characters,
                       decoration: InputDecoration(
-                        labelText: 'Perkiraan usia (tahun)',
-                        errorText: galat?.field('perkiraan_usia'),
+                        labelText: 'Nomor bed',
+                        hintText: 'Misalnya ICU-3',
+                        errorText: galat?.field('nomor_bed'),
                       ),
-                      validator: (teks) => periksaUsia(teks ?? ''),
+                      validator: (teks) => periksaNomorBed(teks ?? ''),
                     ),
-                  const SizedBox(height: 18),
-                  TextFormField(
-                    key: const ValueKey('nik'),
-                    controller: _nik,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(16)],
-                    decoration: InputDecoration(labelText: 'NIK (opsional)', errorText: galat?.field('nik')),
-                    validator: (teks) => periksaNik(teks ?? ''),
-                  ),
-                  const SizedBox(height: 18),
-                  TextFormField(
-                    key: const ValueKey('telepon'),
-                    controller: _telepon,
-                    keyboardType: TextInputType.phone,
+                    const SizedBox(height: 18),
+                    DropdownButtonFormField<RegistrasiRequestAsalRuangan>(
+                      key: const ValueKey('asal-ruangan'),
+                      initialValue: _asal,
+                      isExpanded: true,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                      hint: const Text('Pilih asal ruangan', style: TextStyle(color: Warna.teksSamar)),
+                      decoration: const InputDecoration(labelText: 'Asal ruangan (opsional)'),
+                      items: [
+                        for (final asal in RegistrasiRequestAsalRuangan.$valuesDefined)
+                          DropdownMenuItem(value: asal, child: Text(labelAsalRuangan(asal))),
+                      ],
+                      onChanged: (asal) => setState(() => _asal = asal),
+                    ),
+                    const SizedBox(height: 18),
+                    TextFormField(
+                      key: const ValueKey('diagnosis-masuk'),
+                      controller: _diagnosis,
+                      maxLength: 200,
+                      decoration: InputDecoration(
+                        labelText: 'Diagnosis masuk (opsional)',
+                        errorText: galat?.field('diagnosis_masuk'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            KartuBagian(
+              judul: 'Pasien lama',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    key: const ValueKey('cari-pasien'),
+                    controller: _cari,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => _jalankanCari(),
                     decoration: InputDecoration(
-                      labelText: 'Nomor telepon (opsional)',
-                      errorText: galat?.field('no_telepon'),
+                      labelText: 'Cari nama atau NIK',
+                      suffixIcon: _mencari
+                          ? const Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(strokeWidth: 2))
+                          : IconButton(tooltip: 'Cari', icon: const Icon(Icons.search), onPressed: _jalankanCari),
                     ),
-                    validator: (teks) => periksaTelepon(teks ?? ''),
                   ),
-                  const SizedBox(height: 20),
-                  TombolProses(label: 'Catat masuk ICU dan nilai', sibuk: _sibuk, onPressed: _daftarkanBaru),
+                  if (hasilCari != null) ...[
+                    const SizedBox(height: 8),
+                    if (hasilCari.isEmpty)
+                      const Text(
+                        'Pasien tidak ditemukan. Daftarkan sebagai pasien baru di bawah.',
+                        style: TextStyle(color: Warna.teksRedup),
+                      )
+                    else
+                      for (final pasien in hasilCari)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          shape: const Border(bottom: BorderSide(color: Warna.garisLembut)),
+                          title: Text(pasien.nama),
+                          subtitle: Text(
+                            [
+                              if (pasien.usia != null) '${pasien.usia} th',
+                              labelKelamin(pasien.jenisKelamin),
+                              if (pasien.nikTersamar != null) 'NIK ${pasien.nikTersamar}',
+                              if (pasien.idKunjunganAktif != null) 'masih di ICU',
+                            ].join(' · '),
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          enabled: !_sibuk,
+                          onTap: () => _pilihPasienLama(pasien),
+                        ),
+                  ],
                 ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 12),
+            KartuBagian(
+              judul: 'Pasien baru',
+              child: Form(
+                key: _form,
+                autovalidateMode: _dicoba ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (galat != null && galat.pesanField.isEmpty) ...[
+                      KotakPesan(galat.pesan),
+                      const SizedBox(height: 12),
+                    ],
+                    TextFormField(
+                      key: const ValueKey('nama'),
+                      controller: _nama,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(labelText: 'Nama', errorText: galat?.field('nama')),
+                      validator: (teks) => periksaPanjang(teks ?? '', min: 1, maks: 120, nama: 'Nama'),
+                    ),
+                    const SizedBox(height: 18),
+                    const Text('Jenis kelamin', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 8),
+                    SegmentedButton<JenisKelamin>(
+                      key: _kunciKelamin,
+                      segments: const [
+                        ButtonSegment(value: JenisKelamin.lakiLaki, label: Text('Laki-laki')),
+                        ButtonSegment(value: JenisKelamin.perempuan, label: Text('Perempuan')),
+                      ],
+                      selected: {?_kelamin},
+                      emptySelectionAllowed: true,
+                      showSelectedIcon: false,
+                      onSelectionChanged: (pilihan) => setState(() => _kelamin = pilihan.firstOrNull),
+                    ),
+                    if ((_dicoba && _kelamin == null) || galat?.field('jenis_kelamin') != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          galat?.field('jenis_kelamin') ?? 'Pilih jenis kelamin.',
+                          style: const TextStyle(color: Warna.galat, fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Tanggal lahir diketahui'),
+                      value: _tahuTanggalLahir,
+                      onChanged: (nilai) => setState(() => _tahuTanggalLahir = nilai),
+                    ),
+                    if (_tahuTanggalLahir)
+                      InputDecorator(
+                        decoration: InputDecoration(
+                          labelText: 'Tanggal lahir',
+                          errorText:
+                              galat?.field('tanggal_lahir') ??
+                              (_dicoba && _tanggalLahir == null ? 'Pilih tanggal lahir.' : null),
+                        ),
+                        child: InkWell(
+                          onTap: _pilihTanggal,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(_tanggalLahir == null ? 'Pilih tanggal' : tanggalSaja(_tanggalLahir!)),
+                              ),
+                              const Icon(Icons.calendar_today_outlined, size: 20),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      TextFormField(
+                        key: const ValueKey('perkiraan-usia'),
+                        controller: _usia,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        decoration: InputDecoration(
+                          labelText: 'Perkiraan usia (tahun)',
+                          errorText: galat?.field('perkiraan_usia'),
+                        ),
+                        validator: (teks) => periksaUsia(teks ?? ''),
+                      ),
+                    const SizedBox(height: 18),
+                    TextFormField(
+                      key: const ValueKey('nik'),
+                      controller: _nik,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(16)],
+                      decoration: InputDecoration(labelText: 'NIK (opsional)', errorText: galat?.field('nik')),
+                      validator: (teks) => periksaNik(teks ?? ''),
+                    ),
+                    const SizedBox(height: 18),
+                    TextFormField(
+                      key: const ValueKey('telepon'),
+                      controller: _telepon,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: 'Nomor telepon (opsional)',
+                        errorText: galat?.field('no_telepon'),
+                      ),
+                      validator: (teks) => periksaTelepon(teks ?? ''),
+                    ),
+                    const SizedBox(height: 20),
+                    TombolProses(label: 'Catat masuk ICU dan nilai', sibuk: _sibuk, onPressed: _daftarkanBaru),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

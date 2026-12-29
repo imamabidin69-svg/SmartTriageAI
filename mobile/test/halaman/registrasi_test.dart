@@ -94,6 +94,72 @@ void main() {
     await tutupAplikasi(tester);
   });
 
+  group('layar kecil', () {
+    Future<void> tekanSimpan(WidgetTester tester) async {
+      await tester.ensureVisible(find.text('Catat masuk ICU dan nilai'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Catat masuk ICU dan nilai'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    Future<void> gulirKeBawah(WidgetTester tester) async {
+      for (var i = 0; i < 6; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    testWidgets('nomor bed kosong yang sudah tergulir keluar layar tetap diperiksa', (tester) async {
+      await bukaRegistrasi(tester);
+      tester.view.physicalSize = const Size(1080, 1920);
+      await tester.pumpAndSettle();
+      await gulirKeBawah(tester);
+      await tekanSimpan(tester);
+      expect(find.text('Nomor bed wajib diisi.').hitTestable(), findsOneWidget);
+
+      // Nomor bed dan nama sudah diisi: layar pindah ke jenis kelamin dan tanggal lahir yang belum dipilih.
+      await isi(tester, find.byKey(const ValueKey('nomor-bed')), 'ICU-3');
+      await isi(tester, find.byKey(const ValueKey('nama')), 'Budi Santoso');
+      await gulirKeBawah(tester);
+      await tekanSimpan(tester);
+      expect(find.text('Pilih jenis kelamin.').hitTestable(), findsOneWidget);
+      expect(find.text('Pilih tanggal lahir.').hitTestable(), findsOneWidget);
+      verifyNever(() => repo.registrasi(any()));
+      await tutupAplikasi(tester);
+    });
+
+    testWidgets('tombol simpan tetap bekerja saat papan ketik terbuka', (tester) async {
+      await bukaRegistrasi(tester);
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 840);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      await gulirKeBawah(tester);
+      await tekanSimpan(tester);
+      expect(find.text('Nomor bed wajib diisi.').hitTestable(), findsOneWidget);
+      await tutupAplikasi(tester);
+    });
+
+    testWidgets('pasien baru bisa dicatat dari bawah halaman', (tester) async {
+      when(() => repo.registrasi(any())).thenAnswer((_) async => kunjunganDibuat());
+      await bukaRegistrasi(tester);
+      tester.view.physicalSize = const Size(1080, 1920);
+      await tester.pumpAndSettle();
+      await isi(tester, find.byKey(const ValueKey('nomor-bed')), 'ICU-3');
+      await ketuk(tester, find.text('Laki-laki'));
+      await isi(tester, find.byKey(const ValueKey('nama')), 'Budi Santoso');
+      await ketuk(tester, find.text('Tanggal lahir diketahui'));
+      await isi(tester, find.byKey(const ValueKey('perkiraan-usia')), '45');
+      await gulirKeBawah(tester);
+      await tekanSimpan(tester);
+      final data = verify(() => repo.registrasi(captureAny())).captured.single as RegistrasiRequest;
+      expect((data.nomorBed, data.nama, data.perkiraanUsia), ('ICU-3', 'Budi Santoso', 45));
+      expect(find.text('Penilaian Awal'), findsOneWidget);
+      await tutupAplikasi(tester);
+    });
+  });
+
   testWidgets('pasien baru: isian diperiksa lalu didaftarkan (FR-02)', (tester) async {
     when(() => repo.registrasi(any())).thenAnswer((_) async => kunjunganDibuat());
     await bukaRegistrasi(tester);
