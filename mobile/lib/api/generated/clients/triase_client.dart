@@ -18,7 +18,7 @@ abstract class TriaseClient {
 
   /// Mencatat observasi pasien ICU dan menilai prioritasnya.
   ///
-  /// Menghitung skor NEWS2 dan peluang perburukan 6 jam dari model Random Forest, lalu memakai level yang lebih tinggi dari keduanya. Observasi pertama (awal) dan observasi yang levelnya naik dibanding level final terakhir berstatus menunggu persetujuan dokter; selain itu langsung berstatus tercatat. Nilai yang tidak wajar dikembalikan di field peringatan tanpa menolak request. Pasien yang sudah keluar ICU dibalas 409.
+  /// Menghitung skor NEWS2 dan level dari model Random Forest, lalu memakai level yang lebih tinggi dari keduanya. Pasien yang memakai vasopresor atau ventilator punya level minimal. Observasi pertama (awal) dan observasi yang levelnya naik dibanding level final terakhir berstatus menunggu persetujuan dokter; selain itu langsung berstatus tercatat. Nilai yang tidak wajar dikembalikan di field peringatan tanpa menolak request. Pasien yang sudah keluar ICU dibalas 409.
   @POST('/api/v1/kunjungan/{id_kunjungan}/triase')
   Future<TriaseDetail> triaseBuatTriaseKunjunganUuidIdKunjunganTriasePost({
     @Path('id_kunjungan') required String idKunjungan,

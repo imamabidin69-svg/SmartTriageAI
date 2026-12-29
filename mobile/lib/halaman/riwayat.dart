@@ -261,8 +261,12 @@ class _KartuRiwayat extends StatelessWidget {
               Text(
                 [
                   if (item.kunjungan.nomorBed != null) 'Bed ${item.kunjungan.nomorBed}',
-                  'NEWS2 ${item.skorNews2}',
-                  if (item.peluangPerburukan != null) 'peluang memburuk ${persenPeluang(item.peluangPerburukan!)}',
+                  dasarPenilaian(
+                    skorNews2: item.skorNews2,
+                    levelModel: item.levelModel,
+                    ventilator: item.ventilator,
+                    vasopresor: item.vasopresor,
+                  ),
                 ].join(' · '),
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),

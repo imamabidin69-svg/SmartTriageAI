@@ -53,6 +53,11 @@ TriaseDetail _$TriaseDetailFromJson(Map<String, dynamic> json) => TriaseDetail(
       .map((e) => Peringatan.fromJson(e as Map<String, dynamic>))
       .toList(),
   catatanValidasiTerakhir: json['catatan_validasi_terakhir'] as String?,
+  informasiKeluarga: json['informasi_keluarga'] == null
+      ? null
+      : InformasiKeluarga.fromJson(
+          json['informasi_keluarga'] as Map<String, dynamic>,
+        ),
 );
 
 Map<String, dynamic> _$TriaseDetailToJson(
@@ -84,6 +89,7 @@ Map<String, dynamic> _$TriaseDetailToJson(
   'waktu_triase': instance.waktuTriase.toIso8601String(),
   'peringatan': instance.peringatan,
   'catatan_validasi_terakhir': instance.catatanValidasiTerakhir,
+  'informasi_keluarga': instance.informasiKeluarga,
 };
 
 const _$JenisTriaseEnumMap = {

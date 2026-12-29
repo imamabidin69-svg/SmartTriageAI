@@ -3,7 +3,8 @@
 NEWS2 selalu dihitung karena hanya butuh tanda vital, kesadaran, dan oksigen. Bila model Random Forest
 tersedia, peluang perburukannya ikut menentukan level; level akhir adalah yang lebih tinggi dari keduanya,
 supaya model tidak pernah menurunkan level yang sudah ditunjukkan NEWS2. Bila model tidak ada atau error,
-penilaian tetap keluar dari NEWS2 saja dan sumber_rekomendasi dicatat "aturan" (NFR-03).
+penilaian tetap keluar dari NEWS2 saja dan sumber_rekomendasi dicatat "aturan" (NFR-03). Pasien yang memakai
+vasopresor atau ventilator juga punya level minimal, lihat app/ai/level_minimal.py.
 """
 
 import logging
@@ -13,6 +14,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
+from app.ai.level_minimal import LevelMinimal, hitung_level_minimal
 from app.ai.news2 import AmbangNews2, HasilNews2, hitung_news2
 from app.ai.penjelasan import Faktor, PenyusunPenjelasan
 from app.ai.registry import FITUR_MODEL, ModelPerburukan
@@ -52,6 +54,10 @@ class DataObservasi:
     trombosit: int | None = None
     leukosit: Decimal | None = None
     bilirubin: Decimal | None = None
+    ventilator: bool = False
+    vasopresor: bool = False
+    # Laktat dari observasi sebelumnya, hanya untuk level minimal; tidak dipakai model.
+    laktat_sebelumnya: Decimal | None = None
 
     def _map(self) -> float:
         return (self.td_sistolik + 2 * self.td_diastolik) / 3
@@ -103,12 +109,12 @@ class HasilModel:
 class HasilPenilaian:
     news2: HasilNews2
     model: HasilModel | None
+    minimal: LevelMinimal | None = None
 
     @property
     def risk_level(self) -> RiskLevel:
-        if self.model is None:
-            return self.news2.level
-        return level_tertinggi(self.news2.level, self.model.level)
+        lain = [hasil.level for hasil in (self.model, self.minimal) if hasil is not None]
+        return level_tertinggi(self.news2.level, *lain)
 
     @property
     def sumber(self) -> SumberRekomendasi:
@@ -128,6 +134,8 @@ class HasilPenilaian:
             "peluang_perburukan": float(self.peluang) if self.peluang is not None else None,
             "level_model": self.model.level.value if self.model else None,
             "faktor": [faktor.ke_json() for faktor in self.model.faktor] if self.model else [],
+            "level_minimal": self.minimal.level.value if self.minimal else None,
+            "alasan_level_minimal": list(self.minimal.alasan) if self.minimal else [],
         }
 
 
@@ -193,7 +201,13 @@ class FallbackClassifier(Classifier):
             except Exception:
                 # Sengaja menangkap semua error: penilaian tetap harus keluar lewat NEWS2.
                 logger.warning("Model perburukan gagal, penilaian memakai NEWS2 saja.", exc_info=True)
-        return HasilPenilaian(news2=news2, model=model)
+        minimal = hitung_level_minimal(
+            ventilator=data.ventilator,
+            vasopresor=data.vasopresor,
+            laktat=data.laktat,
+            laktat_sebelumnya=data.laktat_sebelumnya,
+        )
+        return HasilPenilaian(news2=news2, model=model, minimal=minimal)
 
 
 def peluang_banyak(model: ModelPerburukan | None, daftar: list[DataObservasi]) -> list[float | None]:

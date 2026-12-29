@@ -37,10 +37,13 @@ Wewenang tiap peran diperiksa di server. Akun perawat dan dokter ditolak di web,
 
 - **Skor NEWS2** dihitung dari laju napas, saturasi, oksigen tambahan, tekanan sistolik, nadi, kesadaran, dan suhu.
   Ambang levelnya bisa diubah admin.
-- **Model Random Forest** yang dilatih dengan data PhysioNet/CinC Challenge 2019 menghitung peluang pasien
-  memburuk dalam 6 jam, beserta tiga faktor penjelas dari SHAP. AUROC pada 8.067 pasien uji: 0,736.
-- **Level akhir** diambil dari yang lebih tinggi antara NEWS2 dan model. Kalau berkas model tidak tersedia,
-  sistem tetap berjalan dengan NEWS2 saja.
+- **Model Random Forest** yang dilatih dengan data PhysioNet/CinC Challenge 2019 mengenali tanda awal sepsis dalam
+  6 jam ke depan, beserta tiga faktor penjelas dari SHAP. AUROC pada 8.067 pasien uji: 0,736. Hasilnya ditampilkan
+  sebagai level, bukan persen, karena angka keluaran model belum dikalibrasi.
+- **Level minimal** berlaku untuk pasien yang memakai vasopresor atau ventilator, karena tanda vitalnya bisa tampak
+  normal berkat obat atau alat itu. Aturannya masih draf dan perlu disepakati dengan dokter ICU.
+- **Level akhir** diambil dari yang tertinggi di antara NEWS2, model, dan level minimal. Kalau berkas model tidak
+  tersedia, sistem tetap berjalan tanpa model.
 - **Persetujuan dokter** wajib untuk penilaian awal dan setiap kali level naik. Observasi yang levelnya tetap atau
   turun langsung tercatat. Semua keputusan masuk log audit yang tidak bisa diubah oleh aplikasi.
 - **Perangkat di samping bed** bisa mengirim tanda vital langsung. Median 5 menit terakhir dipakai untuk penilaian
@@ -51,6 +54,7 @@ Wewenang tiap peran diperiksa di server. Akun perawat dan dokter ditolak di web,
 - **Eir** menggali riwayat pasien dari keluarga (kronologi, penyakit, obat rutin, alergi). Informasi penting
   seperti alergi obat atau pengencer darah ditandai dengan aturan tanpa LLM, lalu pertanyaan berikutnya disusun
   lewat Groq. Nama dan NIK dibuang dari teks sebelum dikirim, dan Eir dilarang memberi diagnosis atau saran obat.
+  Alergi dan informasi penting itu tetap terlihat di kartu pasien selama pasien dirawat.
 
 Rincian tiap bagian, termasuk daftar endpoint, ada di [`backend/README.md`](backend/README.md).
 

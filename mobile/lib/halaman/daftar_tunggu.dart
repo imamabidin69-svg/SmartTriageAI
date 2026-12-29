@@ -10,6 +10,7 @@ import '../api/generated/models/risk_level.dart';
 import '../api/generated/models/status_kunjungan.dart';
 import '../api/generated/models/tanda_vital_terakhir.dart';
 import '../api/generated/models/tanda_vital_terakhir_sumber.dart';
+import '../komponen/informasi_keluarga.dart';
 import '../komponen/peringatan.dart';
 import '../komponen/umum.dart';
 import '../komponen/visual.dart';
@@ -22,7 +23,7 @@ import '../util/format.dart';
 import '../util/label.dart';
 
 /// Papan Prioritas ICU (pengganti Daftar Tunggu SKPL Tabel 7.1 no. 2): pasien yang masih di ICU, sudah diurutkan
-/// server menurut siapa yang harus ditangani lebih dulu. Setiap kartu memuat bed, level, skor NEWS2, peluang
+/// server menurut siapa yang harus ditangani lebih dulu. Setiap kartu memuat bed, level, skor NEWS2, level
 /// memburuk, waktu sejak observasi terakhir dibanding intervalnya, dan penanda persetujuan dokter. Tahap 9
 /// menambah denah bed, angka tanda vital terakhir, bentuk level, dan ilustrasi saat papan kosong.
 class HalamanDaftarTunggu extends ConsumerWidget {
@@ -239,10 +240,14 @@ class BarisPasienTunggu extends ConsumerWidget {
     ].join(' · ');
 
     final batas = item.batasTungguMenit;
-    final peluang = triase?.peluangPerburukan;
     final dasar = triase == null
         ? 'Belum dinilai · masuk ${jamWib(item.waktuDatang)}'
-        : ['NEWS2 ${triase.skorNews2}', if (peluang != null) 'peluang memburuk ${persenPeluang(peluang)}'].join(' · ');
+        : dasarPenilaian(
+            skorNews2: triase.skorNews2,
+            levelModel: triase.levelModel,
+            ventilator: triase.ventilator,
+            vasopresor: triase.vasopresor,
+          );
     final waktu = <Widget>[
       Text(
         triase == null
@@ -280,6 +285,7 @@ class BarisPasienTunggu extends ConsumerWidget {
     ];
     final penilaianAlat = item.penilaianPerangkat;
     final tandaVital = item.tandaVitalTerakhir;
+    final keluarga = item.informasiKeluarga;
 
     final perawat = peran == Peran.perawat;
     final gayaAksi = OutlinedButton.styleFrom(
@@ -370,6 +376,7 @@ class BarisPasienTunggu extends ConsumerWidget {
                 style: const TextStyle(color: Warna.teksRedup, fontSize: 14),
                 child: Wrap(spacing: 12, runSpacing: 2, children: waktu),
               ),
+              if (keluarga != null) PitaInformasiKeluarga(keluarga),
               if (penilaianAlat != null && penilaianAlat.lebihTinggi)
                 PitaPerangkat(
                   'Perangkat: ${labelLevel(penilaianAlat.riskLevel)} (NEWS2 ${penilaianAlat.skorNews2}), '

@@ -1432,7 +1432,7 @@
           "Triase"
         ],
         "summary": "Mencatat observasi pasien ICU dan menilai prioritasnya",
-        "description": "Menghitung skor NEWS2 dan peluang perburukan 6 jam dari model Random Forest, lalu memakai level yang lebih tinggi dari keduanya. Observasi pertama (awal) dan observasi yang levelnya naik dibanding level final terakhir berstatus menunggu persetujuan dokter; selain itu langsung berstatus tercatat. Nilai yang tidak wajar dikembalikan di field peringatan tanpa menolak request. Pasien yang sudah keluar ICU dibalas 409.",
+        "description": "Menghitung skor NEWS2 dan level dari model Random Forest, lalu memakai level yang lebih tinggi dari keduanya. Pasien yang memakai vasopresor atau ventilator punya level minimal. Observasi pertama (awal) dan observasi yang levelnya naik dibanding level final terakhir berstatus menunggu persetujuan dokter; selain itu langsung berstatus tercatat. Nilai yang tidak wajar dikembalikan di field peringatan tanpa menolak request. Pasien yang sudah keluar ICU dibalas 409.",
         "operationId": "triase_buat_triase_kunjungan__uuid_id_kunjungan__triase_post",
         "parameters": [
           {
@@ -1911,7 +1911,7 @@
           "Antrean"
         ],
         "summary": "Papan prioritas pasien ICU",
-        "description": "Semua pasien yang belum keluar ICU beserta penilaian terakhirnya, sudah diurutkan menurut prioritas penanganan: Kritis, belum dinilai, Tinggi, Sedang, Rendah; di level yang sama yang menunggu persetujuan dokter dan yang observasinya terlambat lebih dulu, lalu peluang perburukan dan skor NEWS2 tertinggi. Pasien yang sedang menjalani tindakan ditaruh paling bawah. Lama dihitung sejak observasi terakhir dan dibandingkan dengan interval observasi level tersebut. Bila bed terpasang perangkat, statusnya ikut dikirim beserta penilaian sementara dari median data 5 menit terakhir; pasien yang memburuk menurut perangkat diurutkan memakai level sementara itu. Angka tanda vital terakhir diambil dari median perangkat 5 menit terakhir bila ada, kalau tidak dari observasi perawat yang terakhir.",
+        "description": "Semua pasien yang belum keluar ICU beserta penilaian terakhirnya, sudah diurutkan menurut prioritas penanganan: Kritis, belum dinilai, Tinggi, Sedang, Rendah; di level yang sama yang menunggu persetujuan dokter dan yang observasinya terlambat lebih dulu, lalu peluang perburukan dan skor NEWS2 tertinggi. Pasien yang sedang menjalani tindakan ditaruh paling bawah. Lama dihitung sejak observasi terakhir dan dibandingkan dengan interval observasi level tersebut. Bila bed terpasang perangkat, statusnya ikut dikirim beserta penilaian sementara dari median data 5 menit terakhir; pasien yang memburuk menurut perangkat diurutkan memakai level sementara itu. Angka tanda vital terakhir diambil dari median perangkat 5 menit terakhir bila ada, kalau tidak dari observasi perawat yang terakhir. Alergi dan informasi penting dari keluarga selalu ikut dikirim, walaupun sudah ada observasi baru.",
         "operationId": "antrean_daftar_tunggu_daftar_tunggu_get",
         "responses": {
           "200": {
@@ -4128,7 +4128,8 @@
           "divalidasi_oleh",
           "waktu_triase",
           "peringatan",
-          "catatan_validasi_terakhir"
+          "catatan_validasi_terakhir",
+          "informasi_keluarga"
         ],
         "type": "object",
         "properties": {
@@ -4272,6 +4273,17 @@
               }
             ],
             "description": "Alasan koreksi atau ajuan review terakhir, bila ada."
+          },
+          "informasi_keluarga": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InformasiKeluarga"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Alergi dan informasi penting dari keluarga; null bila belum ada."
           }
         },
         "description": "Bentuk yang sama dipakai respons POST /kunjungan/{id}/triase dan GET /triase/{id}."
@@ -4407,6 +4419,39 @@
           }
         }
       },
+      "InformasiKeluarga": {
+        "title": "InformasiKeluarga",
+        "required": [
+          "penting",
+          "alergi",
+          "ringkasan_tersedia"
+        ],
+        "type": "object",
+        "properties": {
+          "penting": {
+            "title": "Penting",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Label yang ditandai Eir, misalnya Alergi obat. Wajib diperiksa ulang."
+          },
+          "alergi": {
+            "title": "Alergi",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Keterangan alergi dari ringkasan Eir sesuai kata keluarga, terbaru dulu."
+          },
+          "ringkasan_tersedia": {
+            "title": "Ringkasan Tersedia",
+            "type": "boolean",
+            "description": "Ada sesi Eir di masa rawat ini, jadi ringkasannya bisa dibuka."
+          }
+        },
+        "description": "Informasi dari keluarga lewat Eir. Tetap dikirim walaupun peringatannya sudah hilang dari GET /peringatan."
+      },
       "JenisTriase": {
         "title": "JenisTriase",
         "enum": [
@@ -4518,7 +4563,7 @@
                 "type": "null"
               }
             ],
-            "description": "Peluang memburuk dalam 6 jam (0-1); null tanpa model."
+            "description": "Keluaran mentah model (0-1), null tanpa model. Hanya untuk mengurutkan pasien. Angkanya belum dikalibrasi, jadi jangan ditampilkan sebagai persen peluang; tampilkan level_model."
           },
           "level_model": {
             "anyOf": [
@@ -4537,6 +4582,26 @@
               "$ref": "#/components/schemas/FaktorResponse"
             },
             "description": "Tiga faktor SHAP terbesar dari model; kosong tanpa model."
+          },
+          "level_minimal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Level terendah karena vasopresor atau ventilator; null bila keduanya tidak dipakai.",
+            "default": null
+          },
+          "alasan_level_minimal": {
+            "title": "Alasan Level Minimal",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Alasan level minimal, misalnya mendapat vasopresor."
           }
         }
       },
@@ -4999,6 +5064,7 @@
           "waktu_triase",
           "skor_news2",
           "peluang_perburukan",
+          "level_model",
           "risk_level",
           "sumber_rekomendasi",
           "status_validasi",
@@ -5035,7 +5101,29 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Keluaran mentah model (0-1), null tanpa model. Hanya untuk mengurutkan pasien. Angkanya belum dikalibrasi, jadi jangan ditampilkan sebagai persen peluang; tampilkan level_model."
+          },
+          "level_model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Level dari model saja; null tanpa model."
+          },
+          "ventilator": {
+            "title": "Ventilator",
+            "type": "boolean",
+            "default": false
+          },
+          "vasopresor": {
+            "title": "Vasopresor",
+            "type": "boolean",
+            "default": false
           },
           "risk_level": {
             "$ref": "#/components/schemas/RiskLevel"
@@ -5266,7 +5354,8 @@
           "ringkasan_eir_siap",
           "perangkat",
           "penilaian_perangkat",
-          "tanda_vital_terakhir"
+          "tanda_vital_terakhir",
+          "informasi_keluarga"
         ],
         "type": "object",
         "properties": {
@@ -5391,6 +5480,17 @@
               }
             ],
             "description": "Angka tanda vital untuk kartu papan; null bila belum dinilai dan tidak ada data perangkat."
+          },
+          "informasi_keluarga": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InformasiKeluarga"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Alergi dan informasi penting dari keluarga; null bila belum ada."
           }
         },
         "description": "Satu pasien di papan prioritas ICU. Urutan daftar sudah merupakan urutan prioritas penanganan."
@@ -5609,6 +5709,7 @@
           "status_validasi",
           "skor_news2",
           "peluang_perburukan",
+          "level_model",
           "waktu_triase"
         ],
         "type": "object",
@@ -5640,7 +5741,29 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Keluaran mentah model (0-1), null tanpa model. Hanya untuk mengurutkan pasien. Angkanya belum dikalibrasi, jadi jangan ditampilkan sebagai persen peluang; tampilkan level_model."
+          },
+          "level_model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Level dari model saja; null tanpa model."
+          },
+          "ventilator": {
+            "title": "Ventilator",
+            "type": "boolean",
+            "default": false
+          },
+          "vasopresor": {
+            "title": "Vasopresor",
+            "type": "boolean",
+            "default": false
           },
           "waktu_triase": {
             "title": "Waktu Triase",

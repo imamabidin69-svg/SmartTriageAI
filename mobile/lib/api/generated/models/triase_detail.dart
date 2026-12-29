@@ -5,6 +5,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import 'hasil_lab_response.dart';
+import 'informasi_keluarga.dart';
 import 'jenis_triase.dart';
 import 'pasien_triase.dart';
 import 'pengguna_ringkas.dart';
@@ -50,6 +51,7 @@ class TriaseDetail {
     required this.waktuTriase,
     required this.peringatan,
     required this.catatanValidasiTerakhir,
+    required this.informasiKeluarga,
   });
   
   factory TriaseDetail.fromJson(Map<String, Object?> json) => _$TriaseDetailFromJson(json);
@@ -105,6 +107,10 @@ class TriaseDetail {
   /// Alasan koreksi atau ajuan review terakhir, bila ada.
   @JsonKey(name: 'catatan_validasi_terakhir')
   final String? catatanValidasiTerakhir;
+
+  /// Alergi dan informasi penting dari keluarga; null bila belum ada.
+  @JsonKey(name: 'informasi_keluarga')
+  final InformasiKeluarga? informasiKeluarga;
 
   Map<String, Object?> toJson() => _$TriaseDetailToJson(this);
 }

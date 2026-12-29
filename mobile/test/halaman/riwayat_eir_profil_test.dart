@@ -46,10 +46,10 @@ void main() {
       expect(find.text('Syok sepsis'), findsOneWidget);
       expect(find.text('Disetujui dokter · oleh Ns. Ratna Wijaya · Dirawat'), findsOneWidget);
       await ketuk(tester, find.text('Muat lebih banyak'));
-      expect(find.text('Bed ICU-2 · NEWS2 2 · peluang memburuk 65%'), findsOneWidget);
+      expect(find.text('Bed ICU-2 · NEWS2 2 · model AI: sedang · vasopresor'), findsOneWidget);
       expect(find.text('Muat lebih banyak'), findsNothing);
 
-      await ketuk(tester, find.text('Bed ICU-2 · NEWS2 6 · peluang memburuk 65%'));
+      await ketuk(tester, find.text('Bed ICU-2 · NEWS2 6 · model AI: sedang · vasopresor'));
       expect(find.text('Hasil Penilaian'), findsOneWidget);
       await tutupAplikasi(tester);
     });

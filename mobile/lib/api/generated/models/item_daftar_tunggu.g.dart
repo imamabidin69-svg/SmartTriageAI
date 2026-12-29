@@ -40,6 +40,11 @@ ItemDaftarTunggu _$ItemDaftarTungguFromJson(Map<String, dynamic> json) =>
           : TandaVitalTerakhir.fromJson(
               json['tanda_vital_terakhir'] as Map<String, dynamic>,
             ),
+      informasiKeluarga: json['informasi_keluarga'] == null
+          ? null
+          : InformasiKeluarga.fromJson(
+              json['informasi_keluarga'] as Map<String, dynamic>,
+            ),
     );
 
 Map<String, dynamic> _$ItemDaftarTungguToJson(
@@ -61,6 +66,7 @@ Map<String, dynamic> _$ItemDaftarTungguToJson(
   'perangkat': instance.perangkat,
   'penilaian_perangkat': instance.penilaianPerangkat,
   'tanda_vital_terakhir': instance.tandaVitalTerakhir,
+  'informasi_keluarga': instance.informasiKeluarga,
 };
 
 const _$StatusKunjunganEnumMap = {

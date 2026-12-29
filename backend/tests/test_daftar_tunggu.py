@@ -58,7 +58,11 @@ def test_isi_item_daftar_tunggu(client, perawat, buat_kunjungan, buat_triase):
         "status_validasi": "menunggu",
         "skor_news2": 4,
         "peluang_perburukan": 0.4812,
+        "level_model": None,
+        "ventilator": False,
+        "vasopresor": False,
     }
+    assert item["informasi_keluarga"] is None
     # Lama dihitung sejak observasi terakhir, bukan sejak masuk ICU (K11).
     assert item["lama_menunggu_menit"] == 12
     assert item["batas_tunggu_menit"] == 60

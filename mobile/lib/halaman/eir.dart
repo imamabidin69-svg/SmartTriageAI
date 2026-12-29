@@ -120,7 +120,8 @@ class _HalamanKodeQrEirState extends ConsumerState<HalamanKodeQrEir> {
                   const KotakPesan(
                     'Minta keluarga pasien memindai kode ini dengan kamera ponsel, lalu menjawab pertanyaan Eir tentang '
                     'riwayat penyakit, obat rutin, dan alergi pasien. Ringkasannya muncul di papan prioritas sebagai '
-                    '"Ringkasan Eir siap", dan informasi penting seperti alergi obat muncul di peringatan.',
+                    '"Ringkasan Eir siap". Informasi penting seperti alergi obat muncul di peringatan dan tetap terlihat di '
+                    'kartu pasien selama dirawat.',
                     jenis: JenisPesan.info,
                   ),
                   const SizedBox(height: 12),

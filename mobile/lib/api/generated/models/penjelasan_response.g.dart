@@ -21,6 +21,12 @@ PenjelasanResponse _$PenjelasanResponseFromJson(Map<String, dynamic> json) =>
       faktor: (json['faktor'] as List<dynamic>)
           .map((e) => FaktorResponse.fromJson(e as Map<String, dynamic>))
           .toList(),
+      levelMinimal: json['level_minimal'] == null
+          ? null
+          : RiskLevel.fromJson(json['level_minimal'] as String),
+      alasanLevelMinimal: (json['alasan_level_minimal'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList(),
     );
 
 Map<String, dynamic> _$PenjelasanResponseToJson(PenjelasanResponse instance) =>
@@ -32,6 +38,8 @@ Map<String, dynamic> _$PenjelasanResponseToJson(PenjelasanResponse instance) =>
       'peluang_perburukan': instance.peluangPerburukan,
       'level_model': _$RiskLevelEnumMap[instance.levelModel],
       'faktor': instance.faktor,
+      'level_minimal': _$RiskLevelEnumMap[instance.levelMinimal],
+      'alasan_level_minimal': instance.alasanLevelMinimal,
     };
 
 const _$RiskLevelEnumMap = {

@@ -93,6 +93,11 @@ class Triase(db.Model):
     validator = relationship("Pengguna", foreign_keys=[divalidasi_oleh])
     pemindaian = relationship("PemindaianAlat", back_populates="triase")
 
+    @property
+    def level_model(self) -> str | None:
+        """Level dari model saja, untuk ditampilkan di samping skor NEWS2. None bila model tidak dipakai."""
+        return self.penjelasan_ai.get("level_model")
+
     # ------------------------------------------------------------ perpindahan status validasi (FR-06)
     # Jalur yang sah (keputusan K2a): dari menunggu ke disetujui, dikoreksi, atau menunggu_review_dokter;
     # dari menunggu_review_dokter ke disetujui atau dikoreksi. Disetujui, dikoreksi, dan tercatat bersifat

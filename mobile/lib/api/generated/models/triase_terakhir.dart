@@ -19,7 +19,10 @@ class TriaseTerakhir {
     required this.statusValidasi,
     required this.skorNews2,
     required this.peluangPerburukan,
+    required this.levelModel,
     required this.waktuTriase,
+    this.ventilator = false,
+    this.vasopresor = false,
   });
   
   factory TriaseTerakhir.fromJson(Map<String, Object?> json) => _$TriaseTerakhirFromJson(json);
@@ -33,8 +36,16 @@ class TriaseTerakhir {
   final StatusValidasi statusValidasi;
   @JsonKey(name: 'skor_news2')
   final int skorNews2;
+
+  /// Keluaran mentah model (0-1), null tanpa model. Hanya untuk mengurutkan pasien. Angkanya belum dikalibrasi, jadi jangan ditampilkan sebagai persen peluang; tampilkan level_model.
   @JsonKey(name: 'peluang_perburukan')
   final num? peluangPerburukan;
+
+  /// Level dari model saja; null tanpa model.
+  @JsonKey(name: 'level_model')
+  final RiskLevel? levelModel;
+  final bool ventilator;
+  final bool vasopresor;
   @JsonKey(name: 'waktu_triase')
   final DateTime waktuTriase;
 

@@ -70,7 +70,14 @@ void main() {
       expect(periksaNomorBed('ICU-3'), isNull);
       expect(periksaNomorBed('ICU/3'), 'Hanya huruf, angka, spasi, dan tanda hubung.');
       expect(periksaNomorBed('ICU-1234567'), 'Nomor bed maksimal 10 karakter.');
-      expect(persenPeluang(0.6512), '65%');
+    });
+
+    test('dasar penilaian memakai level, bukan persen', () {
+      expect(
+        dasarPenilaian(skorNews2: 6, levelModel: RiskLevel.tinggi, ventilator: true, vasopresor: true),
+        'NEWS2 6 · model AI: tinggi · vasopresor · ventilator',
+      );
+      expect(dasarPenilaian(skorNews2: 0, levelModel: null, ventilator: false, vasopresor: false), 'NEWS2 0');
     });
 
     test('panjang teks, NIK, telepon, dan usia', () {

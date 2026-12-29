@@ -22,6 +22,7 @@ class ItemRiwayat {
     required this.waktuTriase,
     required this.skorNews2,
     required this.peluangPerburukan,
+    required this.levelModel,
     required this.riskLevel,
     required this.sumberRekomendasi,
     required this.statusValidasi,
@@ -29,6 +30,8 @@ class ItemRiwayat {
     required this.dibuatOleh,
     required this.divalidasiOleh,
     required this.kunjungan,
+    this.ventilator = false,
+    this.vasopresor = false,
   });
   
   factory ItemRiwayat.fromJson(Map<String, Object?> json) => _$ItemRiwayatFromJson(json);
@@ -40,8 +43,16 @@ class ItemRiwayat {
   final DateTime waktuTriase;
   @JsonKey(name: 'skor_news2')
   final int skorNews2;
+
+  /// Keluaran mentah model (0-1), null tanpa model. Hanya untuk mengurutkan pasien. Angkanya belum dikalibrasi, jadi jangan ditampilkan sebagai persen peluang; tampilkan level_model.
   @JsonKey(name: 'peluang_perburukan')
   final num? peluangPerburukan;
+
+  /// Level dari model saja; null tanpa model.
+  @JsonKey(name: 'level_model')
+  final RiskLevel? levelModel;
+  final bool ventilator;
+  final bool vasopresor;
   @JsonKey(name: 'risk_level')
   final RiskLevel riskLevel;
   @JsonKey(name: 'sumber_rekomendasi')

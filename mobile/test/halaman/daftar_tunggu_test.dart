@@ -27,7 +27,8 @@ void main() {
           idTriaseTerakhir: idTriaseKritis,
           bed: 'ICU-1',
           skor: 11,
-          peluang: 0.8123,
+          levelModel: 'kritis',
+          vasopresor: true,
           lama: 3,
           batas: 15,
           tanda: 'normal',
@@ -41,6 +42,7 @@ void main() {
           diagnosis: null,
           skor: 3,
           peluang: null,
+          levelModel: null,
           lama: 18,
           batas: 60,
           tanda: 'normal',
@@ -87,7 +89,7 @@ void main() {
     // Nomor bed tampil di kartu dan di denah ICU.
     expect(find.descendant(of: find.byType(BarisPasienTunggu), matching: find.text('ICU-1')), findsOneWidget);
     expect(find.descendant(of: find.byType(DenahIcu), matching: find.text('ICU-1')), findsOneWidget);
-    expect(find.text('NEWS2 11 · peluang memburuk 81%'), findsOneWidget);
+    expect(find.text('NEWS2 11 · model AI: kritis · vasopresor'), findsOneWidget);
     expect(find.text('Observasi 3 mnt lalu'), findsOneWidget);
     expect(find.text('interval 15 mnt'), findsOneWidget);
     // Kartu kedua turun karena denah ICU, jadi digulir dulu sampai terlihat.
@@ -107,6 +109,34 @@ void main() {
     expect(find.byTooltip('1 peringatan'), findsOneWidget);
     await tutupAplikasi(tester);
     semantik.dispose();
+  });
+
+  testWidgets('alergi dari keluarga tetap ada di kartu walaupun peringatannya sudah hilang (FR-08)', (tester) async {
+    aturAntrean(
+      repo,
+      items: [
+        jsonItemTunggu(keluarga: jsonInformasiKeluarga()),
+        jsonItemTunggu(
+          id: 'k2',
+          nama: 'Sari',
+          bed: 'ICU-3',
+          keluarga: jsonInformasiKeluarga(penting: const [], alergi: const ['Tidak ada']),
+        ),
+        jsonItemTunggu(
+          id: 'k3',
+          nama: 'Joko',
+          bed: 'ICU-4',
+          keluarga: jsonInformasiKeluarga(penting: const [], alergi: const []),
+        ),
+      ],
+    );
+    await jalankanAplikasi(tester, repo);
+    await gulirSampaiAda(tester, find.text('Alergi menurut keluarga: Amoksisilin, kulit gatal'));
+    expect(find.text('Alergi obat'), findsOneWidget);
+    await gulirSampaiAda(tester, find.text('Alergi menurut keluarga: Tidak ada'));
+    await gulirSampaiAda(tester, find.text('Joko'));
+    expect(find.textContaining('Alergi menurut keluarga'), findsAtLeastNWidgets(1));
+    await tutupAplikasi(tester);
   });
 
   testWidgets('daftar kosong dan error saat memuat pertama kali', (tester) async {

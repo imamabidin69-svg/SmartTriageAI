@@ -11,6 +11,7 @@ from decimal import Decimal
 from sqlalchemy import select
 
 from app.ai.klasifikasi import URUTAN_LEVEL, DataObservasi, buat_klasifikator
+from app.ai.level_minimal import BATAS_UMUR_LAKTAT
 from app.ai.penjelasan import format_angka
 from app.ai.registry import ModelRegistry
 from app.extensions import db
@@ -146,6 +147,9 @@ class TriaseService:
             jenis_kelamin=pasien.jenis_kelamin,
             tingkat_kesadaran=data.tingkat_kesadaran,
             oksigen_tambahan=data.oksigen_tambahan,
+            ventilator=data.ventilator,
+            vasopresor=data.vasopresor,
+            laktat_sebelumnya=self.laktat_terakhir(id_kunjungan),
             **{kolom: getattr(tv, kolom) for kolom in KOLOM_TANDA_VITAL},
             **{kolom: getattr(data.lab, kolom) for kolom in KOLOM_LAB},
         )
@@ -195,6 +199,20 @@ class TriaseService:
         return db.session.scalar(
             select(Triase)
             .where(Triase.id_kunjungan == id_kunjungan, Triase.status_validasi.in_(Triase.STATUS_FINAL))
+            .order_by(Triase.waktu_triase.desc(), Triase.id_triase.desc())
+            .limit(1)
+        )
+
+    @staticmethod
+    def laktat_terakhir(id_kunjungan: uuid.UUID) -> Decimal | None:
+        """Hasil laktat terbaru di masa rawat ini yang umurnya belum melewati BATAS_UMUR_LAKTAT."""
+        return db.session.scalar(
+            select(Triase.laktat)
+            .where(
+                Triase.id_kunjungan == id_kunjungan,
+                Triase.laktat.is_not(None),
+                Triase.waktu_triase >= sekarang() - BATAS_UMUR_LAKTAT,
+            )
             .order_by(Triase.waktu_triase.desc(), Triase.id_triase.desc())
             .limit(1)
         )

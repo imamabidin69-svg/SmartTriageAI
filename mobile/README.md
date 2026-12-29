@@ -8,11 +8,11 @@ memakai REST API backend Flask yang sama dengan aplikasi web, dengan token Beare
 | Halaman (Tabel 7.1) | Isi |
 |---|---|
 | Login | Email dan password. Gagal 5 kali dalam 15 menit dibatasi server |
-| Prioritas Pasien ICU (pengganti Daftar Tunggu) | Jumlah pasien per level, keterisian bed, kartu pasien berurutan menurut prioritas penanganan dengan nomor urut, bed, diagnosis, skor NEWS2, peluang memburuk, waktu sejak observasi dibanding intervalnya, penanda "Menunggu persetujuan dokter", "Observasi terlambat", "Sedang tindakan", dan "Ringkasan Eir siap", panel peringatan, badge, dan toast. Dimuat ulang tiap 15 detik |
+| Prioritas Pasien ICU (pengganti Daftar Tunggu) | Jumlah pasien per level, keterisian bed, kartu pasien berurutan menurut prioritas penanganan dengan nomor urut, bed, diagnosis, skor NEWS2, level model AI, alat bantu, alergi dan informasi penting dari keluarga, waktu sejak observasi dibanding intervalnya, penanda "Menunggu persetujuan dokter", "Observasi terlambat", "Sedang tindakan", dan "Ringkasan Eir siap", panel peringatan, badge, dan toast. Dimuat ulang tiap 15 detik |
 | Pasien Masuk ICU (pengganti Registrasi Singkat) | Tab Pasien Masuk, khusus perawat: nomor bed, asal ruangan, diagnosis masuk, lalu pasien lama atau identitas pasien baru |
-| Form Observasi (pengganti Form Triase) | Enam tanda vital dengan tombol Pindai monitor, AVPU, oksigen tambahan, lima hasil lab opsional, ventilator, vasopresor, dan catatan |
+| Form Observasi (pengganti Form Triase) | Enam tanda vital dengan tombol Pindai monitor, AVPU, oksigen tambahan, lima hasil lab opsional, ventilator dan vasopresor (terisi dari observasi terakhir), dan catatan |
 | Kamera Pemindaian | Pilih jenis alat, ambil foto dengan kamera bawaan HP, lalu periksa angka terbaca sebelum dipakai. Foto dihapus setelah dikirim |
-| Hasil Penilaian (pengganti Hasil dan Penjelasan) | Level prioritas dan perubahannya dari observasi sebelumnya, skor NEWS2 beserta komponennya, peluang memburuk 6 jam dan tiga faktor SHAP, tanda vital, lab, alat bantu. Dokter Setujui atau Koreksi dengan alasan, serta mulai tindakan, kembali dipantau, atau keluar ICU; perawat Ajukan Review |
+| Hasil Penilaian (pengganti Hasil dan Penjelasan) | Level prioritas dan perubahannya dari observasi sebelumnya, skor NEWS2 beserta komponennya, level model AI dan tiga faktor SHAP, level minimal beserta alasannya, informasi dari keluarga, tanda vital, lab, alat bantu. Dokter Setujui atau Koreksi dengan alasan, serta mulai tindakan, kembali dipantau, atau keluar ICU; perawat Ajukan Review |
 | Riwayat Observasi Pasien | Tab Riwayat: cari pasien, lalu lihat penilaian awal dan observasinya |
 | Profil | Ganti password dan keluar (keputusan M5) |
 | Kode QR Eir | Untuk keluarga pasien yang masih di ICU, dibuka dari kartu papan prioritas atau halaman hasil (keputusan M7) |

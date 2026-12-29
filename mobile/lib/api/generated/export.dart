@@ -35,6 +35,7 @@ export 'models/status_sesi_eir.dart';
 export 'models/triase_detail.dart';
 export 'models/faktor_response.dart';
 export 'models/hasil_lab_response.dart';
+export 'models/informasi_keluarga.dart';
 export 'models/jenis_triase.dart';
 export 'models/pasien_triase.dart';
 export 'models/pengguna_ringkas.dart';

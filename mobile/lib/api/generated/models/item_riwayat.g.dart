@@ -12,6 +12,9 @@ ItemRiwayat _$ItemRiwayatFromJson(Map<String, dynamic> json) => ItemRiwayat(
   waktuTriase: DateTime.parse(json['waktu_triase'] as String),
   skorNews2: (json['skor_news2'] as num).toInt(),
   peluangPerburukan: json['peluang_perburukan'] as num?,
+  levelModel: json['level_model'] == null
+      ? null
+      : RiskLevel.fromJson(json['level_model'] as String),
   riskLevel: RiskLevel.fromJson(json['risk_level'] as String),
   sumberRekomendasi: SumberRekomendasi.fromJson(
     json['sumber_rekomendasi'] as String,
@@ -31,6 +34,8 @@ ItemRiwayat _$ItemRiwayatFromJson(Map<String, dynamic> json) => ItemRiwayat(
   kunjungan: KunjunganRiwayat.fromJson(
     json['kunjungan'] as Map<String, dynamic>,
   ),
+  ventilator: json['ventilator'] as bool? ?? false,
+  vasopresor: json['vasopresor'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$ItemRiwayatToJson(
@@ -41,6 +46,9 @@ Map<String, dynamic> _$ItemRiwayatToJson(
   'waktu_triase': instance.waktuTriase.toIso8601String(),
   'skor_news2': instance.skorNews2,
   'peluang_perburukan': instance.peluangPerburukan,
+  'level_model': _$RiskLevelEnumMap[instance.levelModel],
+  'ventilator': instance.ventilator,
+  'vasopresor': instance.vasopresor,
   'risk_level': _$RiskLevelEnumMap[instance.riskLevel]!,
   'sumber_rekomendasi': _$SumberRekomendasiEnumMap[instance.sumberRekomendasi]!,
   'status_validasi': _$StatusValidasiEnumMap[instance.statusValidasi]!,

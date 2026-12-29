@@ -3,6 +3,8 @@
 Path /triase dipertahankan dari SKPL. Di ICU satu "triase" adalah satu observasi beserta penilaian prioritasnya.
 """
 
+from dataclasses import asdict
+
 from flask import jsonify
 from flask_jwt_extended import get_current_user
 from flask_openapi3 import APIBlueprint, Tag, validate_request
@@ -12,6 +14,7 @@ from app.middleware.auth import role_required
 from app.models import Pengguna, Triase
 from app.models.enums import Peran
 from app.routes.dokumen import RESPONS_422, SEMUA_KANAL_ACCESS, respons_problem_doc
+from app.services.informasi_keluarga_service import informasi_keluarga_pasien
 from app.services.konfigurasi_service import cache_konfigurasi
 from app.services.riwayat_service import RiwayatService
 from app.services.triase_service import TriaseService, peringatan_triase, tanda_vital_triase
@@ -19,6 +22,7 @@ from app.services.validasi_service import ValidasiService
 from app.utils.schemas import (
     HalamanQuery,
     HasilLabResponse,
+    InformasiKeluarga,
     ItemRiwayat,
     KunjunganPath,
     KunjunganRiwayat,
@@ -52,6 +56,7 @@ def susun_detail(triase: Triase) -> TriaseDetail:
     pasien = triase.kunjungan.pasien
     tv = tanda_vital_triase(triase)
     sebelumnya = TriaseService.observasi_terakhir(triase.id_kunjungan, sebelum=triase)
+    keluarga = informasi_keluarga_pasien([triase.kunjungan]).get(triase.id_kunjungan)
     return TriaseDetail(
         id_triase=triase.id_triase,
         id_kunjungan=triase.id_kunjungan,
@@ -84,6 +89,7 @@ def susun_detail(triase: Triase) -> TriaseDetail:
         waktu_triase=triase.waktu_triase,
         peringatan=peringatan_triase(triase),
         catatan_validasi_terakhir=TriaseService.catatan_validasi_terakhir(triase.id_triase),
+        informasi_keluarga=None if keluarga is None else InformasiKeluarga(**asdict(keluarga)),
     )
 
 
@@ -95,10 +101,11 @@ def _service() -> TriaseService:
     "/kunjungan/<uuid:id_kunjungan>/triase",
     summary="Mencatat observasi pasien ICU dan menilai prioritasnya",
     description=(
-        "Menghitung skor NEWS2 dan peluang perburukan 6 jam dari model Random Forest, lalu memakai level yang "
-        "lebih tinggi dari keduanya. Observasi pertama (awal) dan observasi yang levelnya naik dibanding level "
-        "final terakhir berstatus menunggu persetujuan dokter; selain itu langsung berstatus tercatat. Nilai yang "
-        "tidak wajar dikembalikan di field peringatan tanpa menolak request. Pasien yang sudah keluar ICU dibalas 409."
+        "Menghitung skor NEWS2 dan level dari model Random Forest, lalu memakai level yang lebih tinggi dari "
+        "keduanya. Pasien yang memakai vasopresor atau ventilator punya level minimal. Observasi pertama (awal) dan "
+        "observasi yang levelnya naik dibanding level final terakhir berstatus menunggu persetujuan dokter; selain "
+        "itu langsung berstatus tercatat. Nilai yang tidak wajar dikembalikan di field peringatan tanpa menolak "
+        "request. Pasien yang sudah keluar ICU dibalas 409."
     ),
     responses={201: TriaseDetail, **respons_problem_doc(401, 403, 404, 409)},
 )
@@ -159,6 +166,9 @@ def riwayat_pasien(path: PasienPath, query: HalamanQuery):
             waktu_triase=t.waktu_triase,
             skor_news2=t.skor_news2,
             peluang_perburukan=t.peluang_perburukan,
+            level_model=t.level_model,
+            ventilator=t.ventilator,
+            vasopresor=t.vasopresor,
             risk_level=t.risk_level,
             sumber_rekomendasi=t.sumber_rekomendasi,
             status_validasi=t.status_validasi,

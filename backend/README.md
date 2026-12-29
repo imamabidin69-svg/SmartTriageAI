@@ -101,11 +101,11 @@ beserta penilaian prioritasnya.
 |---|---|---|
 | `GET /api/v1/pasien?q=` | perawat, dokter | Cari pasien lama dari potongan nama atau NIK lengkap 16 digit, maksimal 20 hasil. Pencarian NIK yang tidak ketemu dibatasi 30 kali per 15 menit per akun |
 | `POST /api/v1/kunjungan` | perawat | Pasien masuk ICU: nomor bed (wajib, satu bed satu pasien aktif), asal ruangan, diagnosis masuk, dan pasien lama lewat `id_pasien` atau identitas pasien baru |
-| `POST /api/v1/kunjungan/{id}/triase` | perawat | Simpan observasi (tanda vital, AVPU, oksigen, lab opsional, ventilator, vasopresor, catatan) beserta skor NEWS2, peluang memburuk, level, dan faktor penjelas |
+| `POST /api/v1/kunjungan/{id}/triase` | perawat | Simpan observasi (tanda vital, AVPU, oksigen, lab opsional, ventilator, vasopresor, catatan) beserta skor NEWS2, level model, level minimal, level akhir, dan faktor penjelas |
 | `GET /api/v1/triase/{id}` | perawat, dokter | Detail observasi dalam bentuk yang sama dengan respons POST, termasuk level sebelumnya dan status pasien |
 | `POST /api/v1/triase/{id}/validasi` | perawat, dokter | Dokter menyetujui atau mengoreksi; perawat hanya mengajukan review; tercatat di log audit |
 | `PATCH /api/v1/kunjungan/{id}/status` | dokter | Mulai tindakan (`ditangani`), kembali dipantau (`menunggu`), atau keluar ICU (`selesai`) |
-| `GET /api/v1/daftar-tunggu` | perawat, dokter | Papan prioritas ICU yang sudah diurutkan, dengan bed, observasi terakhir, interval observasi, penanda observasi terlambat, persetujuan dokter, `ringkasan_eir_siap`, status perangkat, penilaian sementara dari perangkat, dan `tanda_vital_terakhir` (median perangkat 5 menit terakhir, atau observasi terakhir bila tidak ada data perangkat) |
+| `GET /api/v1/daftar-tunggu` | perawat, dokter | Papan prioritas ICU yang sudah diurutkan, dengan bed, observasi terakhir, interval observasi, penanda observasi terlambat, persetujuan dokter, `ringkasan_eir_siap`, status perangkat, penilaian sementara dari perangkat, `tanda_vital_terakhir` (median perangkat 5 menit terakhir, atau observasi terakhir bila tidak ada data perangkat), dan `informasi_keluarga` (alergi dan informasi penting dari Eir) |
 | `GET /api/v1/peringatan` | perawat, dokter | Penilaian yang menunggu persetujuan dokter, memburuk menurut perangkat, observasi terlambat, informasi penting dari Eir, dan perangkat terputus |
 | `GET /api/v1/kunjungan/{id}/tanda-vital-perangkat` | perawat, dokter | Median tanda vital 5 menit terakhir dari perangkat di bed pasien, penilaian sementara, dan tren 60 menit |
 | `POST /api/v1/perangkat/pengukuran` | perangkat | Kiriman 1-60 pengukuran dengan header `X-Kunci-Perangkat`; maksimal 120 kiriman per menit |
@@ -134,10 +134,18 @@ sistolik, nadi, kesadaran, dan suhu. Ambang bawaan 7 (Kritis), 5 (Tinggi), dan 3
 parameter bernilai 3 minimal Sedang; ambang bisa diubah admin.
 
 Model Random Forest `rf-icu-physionet2019-v1` (`app/ai/artefak/model_rf.joblib`, dilatih dengan
-`ai_training/perburukan.py`) menghitung peluang memburuk dalam 6 jam beserta tiga faktor SHAP terbesar. Level
-akhir adalah yang lebih tinggi antara NEWS2 dan model. Bila berkas model tidak ada atau rusak, aplikasi tetap
-berjalan dengan NEWS2 saja (`sumber_rekomendasi = "aturan"`), komponen `model_perburukan` di health check bernilai
-`gagal`, dan status keseluruhan `degraded`. Lokasinya bisa diganti lewat `MODEL_RF_PATH`.
+`ai_training/perburukan.py`) mengenali tanda awal sepsis dalam 6 jam ke depan beserta tiga faktor SHAP terbesar.
+Field `peluang_perburukan` berisi keluaran mentah model dan hanya untuk mengurutkan pasien. Angkanya belum
+dikalibrasi, jadi jangan ditampilkan sebagai persen; pakai `level_model`. Bila berkas model tidak ada atau rusak,
+aplikasi tetap berjalan tanpa model (`sumber_rekomendasi = "aturan"`), komponen `model_perburukan` di health check
+bernilai `gagal`, dan status keseluruhan `degraded`. Lokasinya bisa diganti lewat `MODEL_RF_PATH`.
+
+Pasien dengan alat bantu punya level minimal (`app/ai/level_minimal.py`): vasopresor dengan laktat di atas 2 mmol/L
+minimal Kritis, vasopresor saja minimal Tinggi, dan ventilator minimal Sedang. Laktat yang tidak diisi diambil dari
+hasil terakhir yang umurnya paling lama 6 jam. Alasannya disimpan di `penjelasan_ai.alasan_level_minimal`. Aturan
+ini masih **draf** dan wajib disepakati dengan dokter ICU; dasarnya ada di `CATATAN-PERUBAHAN-ICU.md` bagian 4.
+
+Level akhir adalah yang tertinggi di antara NEWS2, model, dan level minimal.
 
 ### Aturan persetujuan dokter
 
@@ -186,7 +194,8 @@ Eir menggali riwayat pasien ICU dari keluarganya lewat halaman tanpa akun: krono
 penyakit, obat rutin, alergi, riwayat operasi, dan kebiasaan. Setiap jawaban diperiksa dulu dengan aturan informasi
 penting di `app/ai/eir/informasi_penting.py` tanpa memanggil LLM (misalnya alergi obat, obat pengencer darah,
 insulin, kehamilan, alat implan). Bila cocok, labelnya dicatat di sesi dan perawat mendapat peringatan di
-`GET /peringatan`, tetapi percakapan tetap berjalan. Tiga panduan paling relevan diambil dengan TF-IDF dari enam
+`GET /peringatan`, tetapi percakapan tetap berjalan. Peringatan itu hilang setelah observasi berikutnya, sedangkan
+`informasi_keluarga` di papan prioritas dan detail observasi tetap ada selama pasien dirawat. Tiga panduan paling relevan diambil dengan TF-IDF dari enam
 berkas topik di `app/ai/artefak/panduan`, nama dan NIK dibuang dari teks, lalu Groq menyusun satu pertanyaan
 berikutnya. Pertanyaan yang berisi diagnosis, perkiraan kondisi, saran obat, atau level diganti pertanyaan inti dari
 panduan. Setelah 15 jawaban, atau saat jawaban sudah cukup dan minimal 7, ringkasan dibuat otomatis. Bila Groq tidak

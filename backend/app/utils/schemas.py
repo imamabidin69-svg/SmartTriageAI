@@ -377,14 +377,26 @@ class FaktorResponse(BaseModel):
     )
 
 
+KETERANGAN_PELUANG = (
+    "Keluaran mentah model (0-1), null tanpa model. Hanya untuk mengurutkan pasien. Angkanya belum dikalibrasi, jadi "
+    "jangan ditampilkan sebagai persen peluang; tampilkan level_model."
+)
+
+
 class PenjelasanResponse(BaseModel):
     versi_model: str | None
     skor_news2: int
     level_news2: RiskLevel
     komponen_news2: list[FaktorResponse] = Field(description="Parameter NEWS2 yang menyumbang poin.")
-    peluang_perburukan: float | None = Field(description="Peluang memburuk dalam 6 jam (0-1); null tanpa model.")
+    peluang_perburukan: float | None = Field(description=KETERANGAN_PELUANG)
     level_model: RiskLevel | None
     faktor: list[FaktorResponse] = Field(description="Tiga faktor SHAP terbesar dari model; kosong tanpa model.")
+    level_minimal: RiskLevel | None = Field(
+        default=None, description="Level terendah karena vasopresor atau ventilator; null bila keduanya tidak dipakai."
+    )
+    alasan_level_minimal: list[str] = Field(
+        default_factory=list, description="Alasan level minimal, misalnya mendapat vasopresor."
+    )
 
 
 class HasilLabResponse(BaseModel):
@@ -400,6 +412,14 @@ class PasienTriase(BaseModel):
     nama: str
     usia: int | None
     jenis_kelamin: JenisKelamin
+
+
+class InformasiKeluarga(BaseModel):
+    """Informasi dari keluarga lewat Eir. Tetap dikirim walaupun peringatannya sudah hilang dari GET /peringatan."""
+
+    penting: list[str] = Field(description="Label yang ditandai Eir, misalnya Alergi obat. Wajib diperiksa ulang.")
+    alergi: list[str] = Field(description="Keterangan alergi dari ringkasan Eir sesuai kata keluarga, terbaru dulu.")
+    ringkasan_tersedia: bool = Field(description="Ada sesi Eir di masa rawat ini, jadi ringkasannya bisa dibuka.")
 
 
 class TriaseDetail(BaseModel):
@@ -431,6 +451,9 @@ class TriaseDetail(BaseModel):
     waktu_triase: datetime
     peringatan: list[Peringatan]
     catatan_validasi_terakhir: str | None = Field(description="Alasan koreksi atau ajuan review terakhir, bila ada.")
+    informasi_keluarga: InformasiKeluarga | None = Field(
+        description="Alergi dan informasi penting dari keluarga; null bila belum ada."
+    )
 
 
 # ---------------------------------------------------------------- konfigurasi (FR-05, FR-07)
@@ -716,7 +739,10 @@ class TriaseTerakhir(BaseModel):
     risk_level: RiskLevel
     status_validasi: StatusValidasi
     skor_news2: int
-    peluang_perburukan: float | None
+    peluang_perburukan: float | None = Field(description=KETERANGAN_PELUANG)
+    level_model: RiskLevel | None = Field(description="Level dari model saja; null tanpa model.")
+    ventilator: bool = False
+    vasopresor: bool = False
     waktu_triase: datetime
 
 
@@ -759,6 +785,9 @@ class ItemDaftarTunggu(BaseModel):
     )
     tanda_vital_terakhir: TandaVitalTerakhir | None = Field(
         description="Angka tanda vital untuk kartu papan; null bila belum dinilai dan tidak ada data perangkat."
+    )
+    informasi_keluarga: InformasiKeluarga | None = Field(
+        description="Alergi dan informasi penting dari keluarga; null bila belum ada."
     )
 
 
@@ -889,7 +918,10 @@ class ItemRiwayat(BaseModel):
     jenis: JenisTriase
     waktu_triase: datetime
     skor_news2: int
-    peluang_perburukan: float | None
+    peluang_perburukan: float | None = Field(description=KETERANGAN_PELUANG)
+    level_model: RiskLevel | None = Field(description="Level dari model saja; null tanpa model.")
+    ventilator: bool = False
+    vasopresor: bool = False
     risk_level: RiskLevel
     sumber_rekomendasi: SumberRekomendasi
     status_validasi: StatusValidasi

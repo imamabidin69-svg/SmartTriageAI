@@ -30,7 +30,7 @@ void main() {
     'waktu_ditangani': '2026-11-02T02:10:00Z',
   });
 
-  testWidgets('menampilkan level, NEWS2, peluang memburuk, faktor SHAP, dan data observasi (FR-05)', (tester) async {
+  testWidgets('menampilkan level, NEWS2, level model AI, faktor SHAP, dan data observasi (FR-05)', (tester) async {
     when(() => repo.detailTriase(idTriase)).thenAnswer(
       (_) async => triaseDetail(
         levelSebelumnya: 'sedang',
@@ -45,7 +45,7 @@ void main() {
     expect(find.text('Prioritas penanganan'), findsOneWidget);
     expect(find.text('Tinggi'), findsOneWidget);
     expect(find.text('Naik dari Sedang'), findsOneWidget);
-    expect(find.text('NEWS2 6 (tinggi) · peluang memburuk 6 jam 65% (tinggi)'), findsOneWidget);
+    expect(find.text('NEWS2 6 (tinggi) · model AI: tinggi'), findsOneWidget);
     expect(find.text('Menunggu persetujuan dokter'), findsOneWidget);
     expect(find.text('Sumber: NEWS2 dan model AI (Random Forest) (rf-icu-physionet2019-v1)'), findsOneWidget);
 
@@ -55,8 +55,10 @@ void main() {
     expect(find.text('Level menurut NEWS2: Tinggi'), findsOneWidget);
 
     await gulirSampaiAda(tester, find.text('Laktat 3,4 mmol/L'));
-    expect(find.text('menaikkan peluang memburuk'), findsWidgets);
-    expect(find.text('menurunkan peluang memburuk'), findsOneWidget);
+    expect(find.text('menaikkan risiko'), findsWidgets);
+    expect(find.text('menurunkan risiko'), findsOneWidget);
+    // Angka mentah model tidak ditampilkan karena belum dikalibrasi.
+    expect(find.textContaining('65%'), findsNothing);
     await gulirSampaiAda(tester, find.text('• Tekanan sistolik 158 di atas normal.'));
     // Tanda vital tampil sebagai kisi: angka besar dengan satuan kecil, ditambah status oksigen.
     await gulirSampaiAda(tester, find.text('158/96 mmHg'));
@@ -95,7 +97,7 @@ void main() {
     expect(find.text('Sumber: NEWS2 saja (model tidak tersedia)'), findsOneWidget);
     expect(find.text('NEWS2 6 (tinggi)'), findsOneWidget);
     expect(find.textContaining('dihitung dari skor NEWS2'), findsOneWidget);
-    expect(find.text('Faktor yang paling memengaruhi peluang memburuk'), findsNothing);
+    expect(find.text('Faktor yang paling memengaruhi model AI'), findsNothing);
     await gulirSampaiAda(tester, find.text('Tidak diisi'));
     expect(find.text('Tidak ada'), findsOneWidget);
     await gulirSampaiAda(tester, find.text('Divalidasi oleh'));
@@ -103,6 +105,29 @@ void main() {
     expect(find.text('Sesuai'), findsOneWidget);
     // Sudah disetujui: tidak ada tombol validasi lagi.
     expect(find.text('Setujui'), findsNothing);
+    await tutupAplikasi(tester);
+  });
+
+  testWidgets('alasan level minimal ditulis untuk pasien dengan vasopresor', (tester) async {
+    await bukaHasil(
+      tester,
+      detail: triaseDetail(
+        level: 'kritis',
+        levelMinimal: 'kritis',
+        alasanLevelMinimal: ['Mendapat vasopresor dengan laktat 3,4 mmol/L (di atas 2)'],
+      ),
+    );
+    expect(find.text('Minimal Kritis: Mendapat vasopresor dengan laktat 3,4 mmol/L (di atas 2)'), findsOneWidget);
+    await tutupAplikasi(tester);
+  });
+
+  testWidgets('alergi dari keluarga terlihat dan percakapan Eir bisa dibuka (FR-08)', (tester) async {
+    when(() => repo.ringkasanEir(idKunjungan)).thenAnswer((_) async => ringkasanEir());
+    await bukaHasil(tester, detail: triaseDetail(keluarga: jsonInformasiKeluarga()));
+    expect(find.text('Informasi dari keluarga, periksa ulang'), findsOneWidget);
+    expect(find.text('Alergi obat\nAlergi menurut keluarga: Amoksisilin, kulit gatal'), findsOneWidget);
+    await ketuk(tester, find.text('Baca percakapan Eir'));
+    expect(find.text('Percakapan Eir'), findsOneWidget);
     await tutupAplikasi(tester);
   });
 

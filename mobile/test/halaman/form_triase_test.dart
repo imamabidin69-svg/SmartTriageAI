@@ -89,6 +89,34 @@ void main() {
     await tutupAplikasi(tester);
   });
 
+  testWidgets('tanda vital kosong yang sudah tergulir keluar layar tetap diperiksa', (tester) async {
+    await bukaForm(tester);
+    await _isiFormLengkap(tester, tandaVital: false);
+    await gulirSampaiAda(tester, find.byKey(const ValueKey('catatan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nilai prioritas'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    verifyNever(() => repo.buatTriase(any(), any()));
+    // Layar kembali ke kolom yang salah, dan tombolnya bisa ditekan lagi.
+    expect(find.text('Wajib diisi.').hitTestable(), findsWidgets);
+    expect(find.text('Nilai prioritas'), findsOneWidget);
+    await tutupAplikasi(tester);
+  });
+
+  testWidgets('kesadaran yang belum dipilih digulir ke layar', (tester) async {
+    await bukaForm(tester);
+    await _isiFormLengkap(tester);
+    await ketuk(tester, find.text('A'));
+    await gulirSampaiAda(tester, find.byKey(const ValueKey('catatan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nilai prioritas'));
+    await tester.pumpAndSettle();
+    verifyNever(() => repo.buatTriase(any(), any()));
+    expect(find.text('Pilih tingkat kesadaran.').hitTestable(), findsOneWidget);
+    await tutupAplikasi(tester);
+  });
+
   testWidgets('menilai prioritas lalu membuka Hasil Penilaian', (tester) async {
     when(() => repo.buatTriase(idKunjungan, any())).thenAnswer((_) async => triaseDetail());
     await bukaForm(tester);
@@ -137,6 +165,47 @@ void main() {
     await ketuk(tester, find.text('Nilai prioritas'));
     final input = verify(() => repo.buatTriase(idKunjungan, captureAny())).captured.single as TriaseInput;
     expect((input.oksigenTambahan, input.catatan, input.lab!.laktat), (false, null, null));
+    await tutupAplikasi(tester);
+  });
+
+  group('alat bantu dari observasi terakhir', () {
+    Finder saklar(String kunci) => find.byKey(ValueKey(kunci));
+    bool menyala(WidgetTester tester, String kunci) => tester.widget<SwitchListTile>(saklar(kunci)).value;
+    final keterangan = find.textContaining('Diisi dari observasi terakhir.');
+
+    testWidgets('saklar mengikuti observasi terakhir dan bisa dimatikan', (tester) async {
+      aturAntrean(repo, items: [jsonItemTunggu(vasopresor: true)]);
+      when(() => repo.buatTriase(idKunjungan, any())).thenAnswer((_) async => triaseDetail());
+      await bukaForm(tester, ulang: true);
+      await _isiFormLengkap(tester);
+      await gulirSampaiAda(tester, keterangan);
+      expect((menyala(tester, 'vasopresor'), menyala(tester, 'ventilator')), (true, false));
+      await ketuk(tester, saklar('vasopresor'));
+      // Papan dimuat ulang tiap 15 detik; saklar yang sudah dimatikan perawat tidak boleh menyala lagi.
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pump();
+      expect(menyala(tester, 'vasopresor'), isFalse);
+      await ketuk(tester, find.text('Nilai prioritas'));
+      final input = verify(() => repo.buatTriase(idKunjungan, captureAny())).captured.single as TriaseInput;
+      expect(input.vasopresor, isFalse);
+      await tutupAplikasi(tester);
+    });
+
+    testWidgets('tanpa alat bantu sebelumnya saklar tetap mati', (tester) async {
+      await bukaForm(tester, ulang: true);
+      await gulirSampaiAda(tester, saklar('vasopresor'));
+      expect((menyala(tester, 'vasopresor'), menyala(tester, 'ventilator')), (false, false));
+      expect(keterangan, findsNothing);
+      await tutupAplikasi(tester);
+    });
+  });
+
+  testWidgets('alergi dari keluarga terlihat di form tanpa tombol ganda (FR-08)', (tester) async {
+    aturAntrean(repo, items: [jsonItemTunggu(keluarga: jsonInformasiKeluarga())]);
+    await bukaForm(tester, eirSiap: true);
+    expect(find.text('Alergi obat\nAlergi menurut keluarga: Amoksisilin, kulit gatal'), findsOneWidget);
+    expect(find.text('Baca ringkasan Eir'), findsOneWidget);
+    expect(find.text('Baca percakapan Eir'), findsNothing);
     await tutupAplikasi(tester);
   });
 

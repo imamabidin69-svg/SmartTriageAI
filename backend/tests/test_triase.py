@@ -153,6 +153,52 @@ def test_level_model_dipakai_bila_lebih_tinggi_dari_news2(client, perawat, kunju
     assert isi["risk_level"] == "tinggi"
 
 
+def test_vasopresor_dengan_laktat_tinggi_tidak_dinilai_rendah(client, perawat, kunjungan):
+    """Tekanan darah normal karena vasopresor: NEWS2 dan model sama-sama rendah, tetapi pasiennya syok."""
+    _, header = perawat
+    tanda_vital = {"td_sistolik": 112, "td_diastolik": 64, "nadi": 88}
+    isian = _isian(vasopresor=True, lab={"laktat": 5}, tanda_vital=tanda_vital)
+    isi = client.post(_url(kunjungan), json=isian, headers=header).get_json()
+    penjelasan = isi["penjelasan_ai"]
+    assert (penjelasan["level_news2"], penjelasan["level_model"]) == ("rendah", "rendah")
+    assert isi["risk_level"] == penjelasan["level_minimal"] == "kritis"
+    assert penjelasan["alasan_level_minimal"] == ["Mendapat vasopresor dengan laktat 5 mmol/L (di atas 2)"]
+
+
+@pytest.mark.parametrize(("jam", "level"), [(1, "kritis"), (7, "tinggi")])
+def test_laktat_kosong_memakai_hasil_terakhir(client, perawat, kunjungan, buat_triase, jam, level):
+    """Laktat yang belum diperiksa ulang tidak menurunkan level, selama hasil terakhirnya belum lewat 6 jam."""
+    buat_triase(kunjungan, RiskLevel.KRITIS, waktu=sekarang() - timedelta(hours=jam), laktat=Decimal("5.0"))
+    _, header = perawat
+    isi = client.post(_url(kunjungan), json=_isian(vasopresor=True), headers=header).get_json()
+    assert (isi["risk_level"], isi["lab"]["laktat"]) == (level, None)
+    alasan = "Mendapat vasopresor dengan laktat terakhir 5 mmol/L (di atas 2)" if jam == 1 else "Mendapat vasopresor"
+    assert isi["penjelasan_ai"]["alasan_level_minimal"] == [alasan]
+
+
+def test_laktat_baru_menggantikan_hasil_lama(client, perawat, kunjungan, buat_triase):
+    buat_triase(kunjungan, RiskLevel.KRITIS, waktu=sekarang() - timedelta(hours=1), laktat=Decimal("5.0"))
+    _, header = perawat
+    isian = _isian(vasopresor=True, lab={"laktat": 1.4})
+    assert client.post(_url(kunjungan), json=isian, headers=header).get_json()["risk_level"] == "tinggi"
+
+
+def test_mulai_vasopresor_menunggu_persetujuan_dokter(client, perawat, kunjungan, buat_triase):
+    buat_triase(kunjungan, RiskLevel.RENDAH, StatusValidasi.DISETUJUI, waktu=sekarang() - timedelta(hours=1))
+    _, header = perawat
+    isi = client.post(_url(kunjungan), json=_isian(vasopresor=True), headers=header).get_json()
+    assert (isi["risk_level"], isi["level_sebelumnya"], isi["status_validasi"]) == ("tinggi", "rendah", "menunggu")
+
+
+def test_penjelasan_lama_tanpa_level_minimal_tetap_terbaca(client, perawat, kunjungan, buat_triase):
+    """Observasi yang disimpan sebelum aturan level minimal ada tidak punya kuncinya di penjelasan_ai."""
+    triase = buat_triase(kunjungan)
+    _, header = perawat
+    isi = client.get(f"/api/v1/triase/{triase.id_triase}", headers=header).get_json()
+    assert isi["penjelasan_ai"]["level_minimal"] is None
+    assert isi["penjelasan_ai"]["alasan_level_minimal"] == []
+
+
 def test_hasil_lab_dan_alat_bantu_disimpan(client, perawat, kunjungan, sesi_db):
     _, header = perawat
     lab = {"laktat": 4.25, "kreatinin": "2.104", "trombosit": 95, "leukosit": 19.84, "bilirubin": 1.8}

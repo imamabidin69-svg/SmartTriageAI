@@ -21,6 +21,7 @@ from app.ai.klasifikasi import (
     buat_klasifikator,
     level_tertinggi,
 )
+from app.ai.level_minimal import hitung_level_minimal
 from app.ai.news2 import (
     SKOR_MAKSIMUM,
     AmbangNews2,
@@ -382,6 +383,39 @@ def test_level_akhir_adalah_yang_tertinggi(news2, model, akhir):
     assert level_tertinggi(news2, model) == akhir
 
 
+@pytest.mark.parametrize(
+    ("ventilator", "vasopresor", "laktat", "level", "alasan"),
+    [
+        (True, False, None, RiskLevel.SEDANG, ("Memakai ventilator",)),
+        (True, False, "9.0", RiskLevel.SEDANG, ("Memakai ventilator",)),
+        (False, True, None, RiskLevel.TINGGI, ("Mendapat vasopresor",)),
+        (False, True, "2.0", RiskLevel.TINGGI, ("Mendapat vasopresor",)),
+        (False, True, "2.1", RiskLevel.KRITIS, ("Mendapat vasopresor dengan laktat 2,1 mmol/L (di atas 2)",)),
+        (True, True, None, RiskLevel.TINGGI, ("Mendapat vasopresor", "Memakai ventilator")),
+    ],
+)
+def test_level_minimal(ventilator, vasopresor, laktat, level, alasan):
+    laktat = None if laktat is None else Decimal(laktat)
+    hasil = hitung_level_minimal(ventilator=ventilator, vasopresor=vasopresor, laktat=laktat)
+    assert (hasil.level, hasil.alasan) == (level, alasan)
+
+
+def test_tanpa_vasopresor_dan_ventilator_tidak_ada_level_minimal():
+    assert hitung_level_minimal(ventilator=False, vasopresor=False, laktat=Decimal("9")) is None
+
+
+def test_level_minimal_menaikkan_tetapi_tidak_menurunkan(model):
+    klasifikator = buat_klasifikator(model, AMBANG)
+    assert klasifikator.klasifikasi(NORMAL).risk_level == RiskLevel.RENDAH
+    assert klasifikator.klasifikasi(replace(NORMAL, vasopresor=True)).risk_level == RiskLevel.TINGGI
+    assert klasifikator.klasifikasi(replace(SYOK, ventilator=True)).risk_level == RiskLevel.KRITIS
+
+
+def test_level_minimal_tetap_berlaku_tanpa_model():
+    hasil = buat_klasifikator(None, AMBANG).klasifikasi(replace(NORMAL, vasopresor=True))
+    assert (hasil.sumber, hasil.risk_level) == (SumberRekomendasi.ATURAN, RiskLevel.TINGGI)
+
+
 def test_penjelasan_json(model):
     isi = buat_klasifikator(model, AMBANG).klasifikasi(SYOK).penjelasan_json()
     assert set(isi) == {
@@ -392,7 +426,10 @@ def test_penjelasan_json(model):
         "peluang_perburukan",
         "level_model",
         "faktor",
+        "level_minimal",
+        "alasan_level_minimal",
     }
+    assert (isi["level_minimal"], isi["alasan_level_minimal"]) == (None, [])
     assert isi["level_news2"] == "kritis"
     assert isi["komponen_news2"][0] == {
         "fitur": "laju_napas",

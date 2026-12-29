@@ -19,6 +19,8 @@ class PenjelasanResponse {
     required this.peluangPerburukan,
     required this.levelModel,
     required this.faktor,
+    required this.levelMinimal,
+    this.alasanLevelMinimal,
   });
   
   factory PenjelasanResponse.fromJson(Map<String, Object?> json) => _$PenjelasanResponseFromJson(json);
@@ -34,7 +36,7 @@ class PenjelasanResponse {
   @JsonKey(name: 'komponen_news2')
   final List<FaktorResponse> komponenNews2;
 
-  /// Peluang memburuk dalam 6 jam (0-1); null tanpa model.
+  /// Keluaran mentah model (0-1), null tanpa model. Hanya untuk mengurutkan pasien. Angkanya belum dikalibrasi, jadi jangan ditampilkan sebagai persen peluang; tampilkan level_model.
   @JsonKey(name: 'peluang_perburukan')
   final num? peluangPerburukan;
   @JsonKey(name: 'level_model')
@@ -42,6 +44,14 @@ class PenjelasanResponse {
 
   /// Tiga faktor SHAP terbesar dari model; kosong tanpa model.
   final List<FaktorResponse> faktor;
+
+  /// Level terendah karena vasopresor atau ventilator; null bila keduanya tidak dipakai.
+  @JsonKey(name: 'level_minimal')
+  final RiskLevel? levelMinimal;
+
+  /// Alasan level minimal, misalnya mendapat vasopresor.
+  @JsonKey(name: 'alasan_level_minimal')
+  final List<String>? alasanLevelMinimal;
 
   Map<String, Object?> toJson() => _$PenjelasanResponseToJson(this);
 }

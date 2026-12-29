@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../api/galat_api.dart';
 import '../api/generated/models/hasil_lab.dart';
+import '../api/generated/models/item_daftar_tunggu.dart';
 import '../api/generated/models/jenis_alat.dart';
 import '../api/generated/models/perangkat_bed_status_koneksi.dart';
 import '../api/generated/models/ringkasan_tanda_vital.dart';
@@ -15,6 +16,7 @@ import '../api/generated/models/tanda_vital_perangkat_response.dart';
 import '../api/generated/models/tingkat_kesadaran.dart';
 import '../api/generated/models/triase_input.dart';
 import '../api/generated/models/triase_input_kolom_perangkat.dart';
+import '../komponen/informasi_keluarga.dart';
 import '../komponen/umum.dart';
 import '../komponen/visual.dart';
 import '../rute.dart';
@@ -42,6 +44,7 @@ class HalamanFormTriase extends ConsumerStatefulWidget {
 class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
   final _form = GlobalKey<FormState>();
   final _gulir = ScrollController();
+  final _kunciKesadaran = GlobalKey();
   final _tandaVital = {for (final kolom in urutanTandaVital) kolom: TextEditingController()};
   final _lab = {for (final kolom in kolomLab.keys) kolom: TextEditingController()};
   final _catatan = TextEditingController();
@@ -49,6 +52,11 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
   bool? _oksigen;
   bool _ventilator = false;
   bool _vasopresor = false;
+
+  /// Saklar alat bantu diisi dari observasi terakhir, supaya level pasien tidak turun hanya karena perawat lupa
+  /// menyalakannya lagi.
+  bool _alatBantuDariObservasi = false;
+  bool _alatBantuSudahDiatur = false;
 
   /// Kolom yang angkanya dari foto: alat dan nilai terbaca. Bila perawat mengubah angkanya, tanda dihapus.
   final _dariFoto = <String, (JenisAlat, String)>{};
@@ -76,6 +84,24 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
       });
     }
     unawaited(_muatPerangkat());
+    ref.listenManual(antreanProvider, (_, antrean) => _isiAlatBantu(_cariPasien(antrean)), fireImmediately: true);
+  }
+
+  /// Data pasien ini di papan prioritas. Null bila papan belum dimuat.
+  ItemDaftarTunggu? _cariPasien(AsyncValue<DataAntrean> antrean) =>
+      antrean.value?.daftar.items.where((item) => item.idKunjungan == widget.idKunjungan).firstOrNull;
+
+  /// Hanya sekali, dan tidak pernah menimpa saklar yang sudah disentuh perawat.
+  void _isiAlatBantu(ItemDaftarTunggu? item) {
+    if (item == null || _alatBantuSudahDiatur) return;
+    _alatBantuSudahDiatur = true;
+    final terakhir = item.triaseTerakhir;
+    if (terakhir == null || !(terakhir.ventilator || terakhir.vasopresor)) return;
+    setState(() {
+      _ventilator = terakhir.ventilator;
+      _vasopresor = terakhir.vasopresor;
+      _alatBantuDariObservasi = true;
+    });
   }
 
   /// Membaca perangkat di bed pasien. Gagal dibaca tidak mengganggu form; tombolnya saja yang tidak muncul.
@@ -155,8 +181,15 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
 
   Future<void> _kirim() async {
     setState(() => _sudahDicoba = true);
-    final formValid = _form.currentState!.validate();
-    if (!formValid || _kesadaran == null || _oksigen == null) return;
+    final kolomSalah = _form.currentState!.validateGranularly();
+    if (kolomSalah.isNotEmpty || _kesadaran == null || _oksigen == null) {
+      // Tombolnya selalu terlihat, sedangkan isian yang salah bisa sudah tergulir keluar layar.
+      final tujuan = kolomSalah.isEmpty ? _kunciKesadaran.currentContext : kolomSalah.first.context;
+      if (tujuan != null) {
+        unawaited(Scrollable.ensureVisible(tujuan, alignment: 0.1, duration: const Duration(milliseconds: 300)));
+      }
+      return;
+    }
     setState(() {
       _sibuk = true;
       _galat = null;
@@ -202,6 +235,7 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
   Widget build(BuildContext context) {
     final info = widget.info;
     final pasien = info?.pasien;
+    final keluarga = _cariPasien(ref.watch(antreanProvider))?.informasiKeluarga;
     final galat = _galat;
     final pesanUmum = galat == null
         ? null
@@ -215,54 +249,65 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
       body: Form(
         key: _form,
         autovalidateMode: _sudahDicoba ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
-        child: ListView(
+        // Bukan ListView: kolom yang tergulir keluar layar akan dilepas dan tidak ikut diperiksa saat disimpan.
+        child: SingleChildScrollView(
           controller: _gulir,
           padding: const EdgeInsets.only(bottom: 24),
-          children: [
-            DecoratedBox(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(bottom: BorderSide(color: Warna.garis)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 13),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      [
-                        ulang ? 'Observasi' : 'Penilaian awal',
-                        if (info?.nomorBed != null) 'Bed ${info!.nomorBed}',
-                      ].join(' · '),
-                      style: const TextStyle(color: Warna.teksRedup, fontSize: 14, fontWeight: FontWeight.w700),
-                    ),
-                    if (pasien != null) ...[
-                      Text(pasien.nama, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(bottom: BorderSide(color: Warna.garis)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 13),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
                         [
-                          if (pasien.usia != null) '${pasien.usia} th',
-                          labelKelamin(pasien.jenisKelamin),
-                          if (waktuDatang != null) 'masuk ${jamWib(waktuDatang)}',
+                          ulang ? 'Observasi' : 'Penilaian awal',
+                          if (info?.nomorBed != null) 'Bed ${info!.nomorBed}',
                         ].join(' · '),
-                        style: const TextStyle(color: Warna.teksRedup, fontSize: 15),
+                        style: const TextStyle(color: Warna.teksRedup, fontSize: 14, fontWeight: FontWeight.w700),
                       ),
+                      if (pasien != null) ...[
+                        Text(pasien.nama, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                        Text(
+                          [
+                            if (pasien.usia != null) '${pasien.usia} th',
+                            labelKelamin(pasien.jenisKelamin),
+                            if (waktuDatang != null) 'masuk ${jamWib(waktuDatang)}',
+                          ].join(' · '),
+                          style: const TextStyle(color: Warna.teksRedup, fontSize: 15),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-            if (info?.ringkasanEirSiap == true) _barisEir(pasien?.nama),
-            if (pesanUmum != null)
-              Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: KotakPesan(pesanUmum)),
-            const SizedBox(height: 12),
-            _kartuTandaVital(),
-            const SizedBox(height: 12),
-            _kartuKesadaranOksigen(),
-            const SizedBox(height: 12),
-            _kartuLab(),
-            const SizedBox(height: 12),
-            _kartuAlatBantu(),
-          ],
+              if (info?.ringkasanEirSiap == true) _barisEir(pasien?.nama),
+              if (keluarga != null)
+                KotakInformasiKeluarga(
+                  keluarga,
+                  idKunjungan: widget.idKunjungan,
+                  namaPasien: pasien?.nama,
+                  denganTombol: info?.ringkasanEirSiap != true,
+                ),
+              if (pesanUmum != null)
+                Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: KotakPesan(pesanUmum)),
+              const SizedBox(height: 12),
+              _kartuTandaVital(),
+              const SizedBox(height: 12),
+              KeyedSubtree(key: _kunciKesadaran, child: _kartuKesadaranOksigen()),
+              const SizedBox(height: 12),
+              _kartuLab(),
+              const SizedBox(height: 12),
+              _kartuAlatBantu(),
+            ],
+          ),
         ),
       ),
       // Tombol simpan selalu terlihat, jadi perawat tidak perlu menggulir ke akhir form.
@@ -612,17 +657,30 @@ class _HalamanFormTriaseState extends ConsumerState<HalamanFormTriase> {
             contentPadding: EdgeInsets.zero,
             secondary: const IkonMedis(JenisIkonMedis.ventilator, ukuran: 26),
             title: const Text('Memakai ventilator'),
+            subtitle: const Text('Level minimal Sedang.'),
             value: _ventilator,
-            onChanged: (nilai) => setState(() => _ventilator = nilai),
+            onChanged: (nilai) => setState(() {
+              _ventilator = nilai;
+              _alatBantuSudahDiatur = true;
+            }),
           ),
           SwitchListTile(
             key: const ValueKey('vasopresor'),
             contentPadding: EdgeInsets.zero,
             secondary: const IkonMedis(JenisIkonMedis.vasopresor, ukuran: 26),
             title: const Text('Mendapat vasopresor'),
+            subtitle: const Text('Level minimal Tinggi, atau Kritis bila laktat di atas 2 mmol/L.'),
             value: _vasopresor,
-            onChanged: (nilai) => setState(() => _vasopresor = nilai),
+            onChanged: (nilai) => setState(() {
+              _vasopresor = nilai;
+              _alatBantuSudahDiatur = true;
+            }),
           ),
+          if (_alatBantuDariObservasi)
+            const Text(
+              'Diisi dari observasi terakhir. Matikan bila alat atau obatnya sudah dihentikan.',
+              style: TextStyle(color: Warna.teksRedup, fontSize: 14),
+            ),
           const SizedBox(height: 8),
           TextFormField(
             key: const ValueKey('catatan'),

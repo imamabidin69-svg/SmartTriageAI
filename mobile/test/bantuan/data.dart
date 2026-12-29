@@ -44,6 +44,9 @@ Map<String, Object?> jsonItemTunggu({
   String status = 'menunggu',
   int skor = 6,
   double? peluang = 0.6512,
+  String? levelModel = 'tinggi',
+  bool ventilator = false,
+  bool vasopresor = false,
   int lama = 42,
   int? batas = 30,
   String tanda = 'observasi_terlambat',
@@ -53,6 +56,7 @@ Map<String, Object?> jsonItemTunggu({
   Map<String, Object?>? perangkat,
   Map<String, Object?>? penilaianPerangkat,
   Map<String, Object?>? tandaVital,
+  Map<String, Object?>? keluarga,
 }) => {
   'id_kunjungan': id,
   'pasien': jsonPasien(nama: nama),
@@ -69,6 +73,9 @@ Map<String, Object?> jsonItemTunggu({
           'status_validasi': statusValidasi,
           'skor_news2': skor,
           'peluang_perburukan': peluang,
+          'level_model': levelModel,
+          'ventilator': ventilator,
+          'vasopresor': vasopresor,
           'waktu_triase': '2026-11-02T01:50:00Z',
         },
   'lama_menunggu_menit': lama,
@@ -80,7 +87,15 @@ Map<String, Object?> jsonItemTunggu({
   'perangkat': perangkat,
   'penilaian_perangkat': penilaianPerangkat,
   'tanda_vital_terakhir': tandaVital,
+  'informasi_keluarga': keluarga,
 };
+
+/// Informasi dari keluarga lewat Eir yang tetap terlihat selama pasien dirawat.
+Map<String, Object?> jsonInformasiKeluarga({
+  List<String> penting = const ['Alergi obat'],
+  List<String> alergi = const ['Amoksisilin, kulit gatal'],
+  bool ringkasanTersedia = true,
+}) => {'penting': penting, 'alergi': alergi, 'ringkasan_tersedia': ringkasanTersedia};
 
 /// Angka tanda vital terakhir untuk kartu papan (Tahap 9). Bawaan: observasi perawat yang lengkap.
 Map<String, Object?> jsonTandaVitalTerakhir({
@@ -186,6 +201,9 @@ Map<String, Object?> jsonTriaseDetail({
   String statusKunjungan = 'menunggu',
   String? levelSebelumnya,
   bool lab = true,
+  String? levelMinimal,
+  List<String> alasanLevelMinimal = const [],
+  Map<String, Object?>? keluarga,
 }) => {
   'id_triase': id,
   'id_kunjungan': idKunjungan,
@@ -244,7 +262,10 @@ Map<String, Object?> jsonTriaseDetail({
             {'fitur': 'usia', 'label': 'Usia 45 tahun', 'nilai': 45, 'kontribusi': -0.05, 'arah': 'turun'},
           ]
         : <Object>[],
+    'level_minimal': levelMinimal,
+    'alasan_level_minimal': alasanLevelMinimal,
   },
+  'informasi_keluarga': keluarga,
   'status_validasi': status,
   'dibuat_oleh': {'id_pengguna': 'u-perawat', 'nama': 'Ns. Ratna Wijaya'},
   'divalidasi_oleh': divalidasi == null ? null : {'id_pengguna': 'u-dokter', 'nama': divalidasi},
@@ -265,6 +286,9 @@ TriaseDetail triaseDetail({
   String statusKunjungan = 'menunggu',
   String? levelSebelumnya,
   bool lab = true,
+  String? levelMinimal,
+  List<String> alasanLevelMinimal = const [],
+  Map<String, Object?>? keluarga,
 }) => TriaseDetail.fromJson(
   jsonTriaseDetail(
     id: id,
@@ -278,6 +302,9 @@ TriaseDetail triaseDetail({
     statusKunjungan: statusKunjungan,
     levelSebelumnya: levelSebelumnya,
     lab: lab,
+    levelMinimal: levelMinimal,
+    alasanLevelMinimal: alasanLevelMinimal,
+    keluarga: keluarga,
   ),
 );
 
@@ -353,6 +380,8 @@ RiwayatResponse riwayat({String? kursor, String idTriaseItem = idTriase, int sko
       'waktu_triase': '2026-11-02T01:50:00Z',
       'skor_news2': skor,
       'peluang_perburukan': 0.6512,
+      'level_model': 'sedang',
+      'vasopresor': true,
       'risk_level': 'tinggi',
       'sumber_rekomendasi': 'model',
       'status_validasi': 'disetujui',

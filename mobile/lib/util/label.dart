@@ -161,5 +161,18 @@ const kolomLab = <String, (String, String, int)>{
 /// Pilihan asal ruangan saat pasien masuk ICU, sama dengan nilai yang diterima backend.
 String labelAsalRuangan(RegistrasiRequestAsalRuangan asal) => asal.json ?? '-';
 
-/// Persen peluang perburukan, misalnya 0.7412 menjadi "74%".
-String persenPeluang(num peluang) => '${(peluang * 100).round()}%';
+/// Dasar level untuk satu baris, misalnya "NEWS2 6 · model AI: tinggi · vasopresor".
+///
+/// Keluaran model ditulis sebagai level, bukan persen. Modelnya dilatih dengan data yang diseimbangkan, jadi angka
+/// mentahnya jauh lebih besar daripada peluang yang sebenarnya.
+String dasarPenilaian({
+  required int skorNews2,
+  required RiskLevel? levelModel,
+  required bool ventilator,
+  required bool vasopresor,
+}) => [
+  'NEWS2 $skorNews2',
+  if (levelModel != null) 'model AI: ${labelLevel(levelModel).toLowerCase()}',
+  if (vasopresor) 'vasopresor',
+  if (ventilator) 'ventilator',
+].join(' · ');

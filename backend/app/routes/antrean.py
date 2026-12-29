@@ -1,5 +1,6 @@
 """Blueprint antrean: papan prioritas ICU dan peringatan, dipanggil aplikasi setiap 15 detik (FR-07)."""
 
+from dataclasses import asdict
 from datetime import UTC
 
 from flask import jsonify
@@ -9,6 +10,7 @@ from app.middleware.auth import role_required
 from app.models.enums import Peran
 from app.routes.dokumen import SEMUA_KANAL_ACCESS, respons_problem_doc
 from app.services.daftar_tunggu_service import DaftarTungguService, ItemDaftarTunggu
+from app.services.informasi_keluarga_service import InformasiKeluarga, informasi_keluarga_pasien
 from app.services.konfigurasi_service import cache_konfigurasi
 from app.services.peringatan_service import PeringatanService
 from app.utils.schemas import (
@@ -22,6 +24,7 @@ from app.utils.schemas import (
     TandaVitalTerakhir,
     TriaseTerakhir,
 )
+from app.utils.schemas import InformasiKeluarga as InformasiKeluargaResponse
 from app.utils.schemas import ItemDaftarTunggu as ItemDaftarTungguResponse
 from app.utils.waktu import sekarang
 
@@ -65,7 +68,7 @@ def tanda_vital_terakhir(item: ItemDaftarTunggu) -> TandaVitalTerakhir | None:
     return TandaVitalTerakhir(sumber=terakhir.sumber, waktu=terakhir.waktu, **terakhir.nilai)
 
 
-def _item_respons(item: ItemDaftarTunggu) -> ItemDaftarTungguResponse:
+def _item_respons(item: ItemDaftarTunggu, keluarga: InformasiKeluarga | None) -> ItemDaftarTungguResponse:
     triase = item.triase_terakhir
     return ItemDaftarTungguResponse(
         id_kunjungan=item.kunjungan.id_kunjungan,
@@ -89,6 +92,7 @@ def _item_respons(item: ItemDaftarTunggu) -> ItemDaftarTungguResponse:
         perangkat=perangkat_bed(item.perangkat, item.status_koneksi),
         penilaian_perangkat=penilaian_perangkat(item.penilaian_perangkat),
         tanda_vital_terakhir=tanda_vital_terakhir(item),
+        informasi_keluarga=None if keluarga is None else InformasiKeluargaResponse(**asdict(keluarga)),
     )
 
 
@@ -103,7 +107,8 @@ def _item_respons(item: ItemDaftarTunggu) -> ItemDaftarTungguResponse:
         "dibandingkan dengan interval observasi level tersebut. Bila bed terpasang perangkat, statusnya ikut "
         "dikirim beserta penilaian sementara dari median data 5 menit terakhir; pasien yang memburuk menurut "
         "perangkat diurutkan memakai level sementara itu. Angka tanda vital terakhir diambil dari median "
-        "perangkat 5 menit terakhir bila ada, kalau tidak dari observasi perawat yang terakhir."
+        "perangkat 5 menit terakhir bila ada, kalau tidak dari observasi perawat yang terakhir. Alergi dan informasi "
+        "penting dari keluarga selalu ikut dikirim, walaupun sudah ada observasi baru."
     ),
     responses={200: DaftarTungguResponse, **respons_problem_doc(401, 403)},
 )
@@ -112,7 +117,11 @@ def daftar_tunggu():
     waktu = sekarang()
     items = DaftarTungguService(cache_konfigurasi().ambil()).susun(waktu)
     # Ditulis dalam UTC seperti waktu lain yang dibaca dari basis data.
-    respons = DaftarTungguResponse(items=[_item_respons(item) for item in items], waktu_server=waktu.astimezone(UTC))
+    keluarga = informasi_keluarga_pasien(item.kunjungan for item in items)
+    respons = DaftarTungguResponse(
+        items=[_item_respons(item, keluarga.get(item.kunjungan.id_kunjungan)) for item in items],
+        waktu_server=waktu.astimezone(UTC),
+    )
     return jsonify(respons.model_dump(mode="json"))
 
 

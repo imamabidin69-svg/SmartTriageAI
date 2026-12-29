@@ -166,6 +166,9 @@ class PenilaiPerangkat:
 
         Pasien yang belum pernah diobservasi perawat tidak dinilai, karena kesadaran dan oksigen tambahan belum
         diketahui. Semua pasien dinilai model dalam satu panggilan.
+
+        Level minimal untuk vasopresor dan ventilator sengaja tidak dipakai di sini. Perangkat tidak mengukur
+        keduanya, jadi level itu akan memicu "memburuk menurut perangkat" padahal tanda vitalnya tidak berubah.
         """
         siap = [
             (e, ringkasan[e.kunjungan.id_kunjungan])

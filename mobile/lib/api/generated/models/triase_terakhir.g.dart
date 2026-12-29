@@ -16,7 +16,12 @@ TriaseTerakhir _$TriaseTerakhirFromJson(Map<String, dynamic> json) =>
       ),
       skorNews2: (json['skor_news2'] as num).toInt(),
       peluangPerburukan: json['peluang_perburukan'] as num?,
+      levelModel: json['level_model'] == null
+          ? null
+          : RiskLevel.fromJson(json['level_model'] as String),
       waktuTriase: DateTime.parse(json['waktu_triase'] as String),
+      ventilator: json['ventilator'] as bool? ?? false,
+      vasopresor: json['vasopresor'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$TriaseTerakhirToJson(TriaseTerakhir instance) =>
@@ -27,6 +32,9 @@ Map<String, dynamic> _$TriaseTerakhirToJson(TriaseTerakhir instance) =>
       'status_validasi': _$StatusValidasiEnumMap[instance.statusValidasi]!,
       'skor_news2': instance.skorNews2,
       'peluang_perburukan': instance.peluangPerburukan,
+      'level_model': _$RiskLevelEnumMap[instance.levelModel],
+      'ventilator': instance.ventilator,
+      'vasopresor': instance.vasopresor,
       'waktu_triase': instance.waktuTriase.toIso8601String(),
     };
 

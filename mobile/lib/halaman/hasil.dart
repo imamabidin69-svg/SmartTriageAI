@@ -21,6 +21,7 @@ import '../api/generated/models/triase_detail.dart';
 import '../api/generated/models/validasi_request.dart';
 import '../api/generated/models/validasi_request_aksi.dart';
 import '../komponen/grafik_tren.dart';
+import '../komponen/informasi_keluarga.dart';
 import '../komponen/umum.dart';
 import '../komponen/visual.dart';
 import '../rute.dart';
@@ -32,7 +33,7 @@ import '../util/format.dart';
 import '../util/label.dart';
 
 /// Hasil Penilaian (SKPL Tabel 7.1 no. 6, FR-05 dan FR-06, disesuaikan untuk ICU): level prioritas, skor NEWS2
-/// dan komponennya, peluang memburuk dari model beserta tiga faktor SHAP, serta persetujuan dokter. Hanya dokter
+/// dan komponennya, level dari model beserta tiga faktor SHAP, serta persetujuan dokter. Hanya dokter
 /// yang menyetujui atau mengoreksi; perawat boleh mengajukan review.
 class HalamanHasil extends ConsumerStatefulWidget {
   const HalamanHasil({super.key, required this.idTriase, this.info});
@@ -271,6 +272,10 @@ class _HalamanHasilState extends ConsumerState<HalamanHasil> {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         _BlokIdentitas(pasien, keterangan: keterangan),
+        if (detail.informasiKeluarga != null) ...[
+          KotakInformasiKeluarga(detail.informasiKeluarga!, idKunjungan: detail.idKunjungan, namaPasien: pasien.nama),
+          const SizedBox(height: 12),
+        ],
         _PanelLevel(detail),
         const SizedBox(height: 10),
         KartuBagian(
@@ -293,7 +298,7 @@ class _HalamanHasilState extends ConsumerState<HalamanHasil> {
         if (faktor.isNotEmpty) ...[
           const SizedBox(height: 10),
           KartuBagian(
-            judul: 'Faktor yang paling memengaruhi peluang memburuk',
+            judul: 'Faktor yang paling memengaruhi model AI',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -303,6 +308,10 @@ class _HalamanHasilState extends ConsumerState<HalamanHasil> {
                     porsi: kontribusiMaks == 0 ? 0.0 : f.kontribusi.abs() / kontribusiMaks,
                     pertama: i == 0,
                   ),
+                const Text(
+                  'Model AI dilatih mengenali tanda awal sepsis, bukan semua penyebab perburukan.',
+                  style: TextStyle(color: Warna.teksSamar, fontSize: 13),
+                ),
               ],
             ),
           ),
@@ -515,8 +524,8 @@ class _PanelLevel extends StatelessWidget {
   Widget build(BuildContext context) {
     final sebelumnya = detail.levelSebelumnya;
     final penjelasan = detail.penjelasanAi;
-    final peluang = penjelasan.peluangPerburukan;
     final levelModel = penjelasan.levelModel;
+    final levelMinimal = penjelasan.levelMinimal;
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -549,11 +558,17 @@ class _PanelLevel extends StatelessWidget {
           Text(
             [
               'NEWS2 ${penjelasan.skorNews2} (${labelLevel(penjelasan.levelNews2).toLowerCase()})',
-              if (peluang != null && levelModel != null)
-                'peluang memburuk 6 jam ${persenPeluang(peluang)} (${labelLevel(levelModel).toLowerCase()})',
+              if (levelModel != null) 'model AI: ${labelLevel(levelModel).toLowerCase()}',
             ].join(' · '),
             style: const TextStyle(fontSize: 15),
           ),
+          if (levelMinimal != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Minimal ${labelLevel(levelMinimal)}: ${(penjelasan.alasanLevelMinimal ?? const []).join(', ')}',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+          ],
           const SizedBox(height: 10),
           const Divider(color: Warna.garisLembut),
           const SizedBox(height: 10),
@@ -574,8 +589,8 @@ class _PanelLevel extends StatelessWidget {
             ),
           const SizedBox(height: 8),
           const Text(
-            'Level diambil dari yang lebih tinggi antara NEWS2 dan model. Ini rekomendasi urutan penanganan; '
-            'keputusan tetap di tangan dokter.',
+            'Level diambil dari yang tertinggi antara NEWS2, model AI, dan level minimal untuk vasopresor atau '
+            'ventilator. Ini rekomendasi urutan penanganan; keputusan tetap di tangan dokter.',
             style: TextStyle(color: Warna.teksSamar, fontSize: 13),
           ),
         ],
@@ -721,8 +736,8 @@ class _BarisFaktor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (ikon, keterangan) = switch (faktor.arah) {
-      FaktorResponseArah.naik => (Icons.arrow_upward, 'menaikkan peluang memburuk'),
-      FaktorResponseArah.turun => (Icons.arrow_downward, 'menurunkan peluang memburuk'),
+      FaktorResponseArah.naik => (Icons.arrow_upward, 'menaikkan risiko'),
+      FaktorResponseArah.turun => (Icons.arrow_downward, 'menurunkan risiko'),
       _ => (Icons.remove, 'tidak berpengaruh'),
     };
     final naik = faktor.arah == FaktorResponseArah.naik;

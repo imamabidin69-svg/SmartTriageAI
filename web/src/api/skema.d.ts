@@ -335,7 +335,7 @@ export interface paths {
         put?: never;
         /**
          * Mencatat observasi pasien ICU dan menilai prioritasnya
-         * @description Menghitung skor NEWS2 dan peluang perburukan 6 jam dari model Random Forest, lalu memakai level yang lebih tinggi dari keduanya. Observasi pertama (awal) dan observasi yang levelnya naik dibanding level final terakhir berstatus menunggu persetujuan dokter; selain itu langsung berstatus tercatat. Nilai yang tidak wajar dikembalikan di field peringatan tanpa menolak request. Pasien yang sudah keluar ICU dibalas 409.
+         * @description Menghitung skor NEWS2 dan level dari model Random Forest, lalu memakai level yang lebih tinggi dari keduanya. Pasien yang memakai vasopresor atau ventilator punya level minimal. Observasi pertama (awal) dan observasi yang levelnya naik dibanding level final terakhir berstatus menunggu persetujuan dokter; selain itu langsung berstatus tercatat. Nilai yang tidak wajar dikembalikan di field peringatan tanpa menolak request. Pasien yang sudah keluar ICU dibalas 409.
          */
         post: operations["triase_buat_triase_kunjungan__uuid_id_kunjungan__triase_post"];
         delete?: never;
@@ -430,7 +430,7 @@ export interface paths {
         };
         /**
          * Papan prioritas pasien ICU
-         * @description Semua pasien yang belum keluar ICU beserta penilaian terakhirnya, sudah diurutkan menurut prioritas penanganan: Kritis, belum dinilai, Tinggi, Sedang, Rendah; di level yang sama yang menunggu persetujuan dokter dan yang observasinya terlambat lebih dulu, lalu peluang perburukan dan skor NEWS2 tertinggi. Pasien yang sedang menjalani tindakan ditaruh paling bawah. Lama dihitung sejak observasi terakhir dan dibandingkan dengan interval observasi level tersebut. Bila bed terpasang perangkat, statusnya ikut dikirim beserta penilaian sementara dari median data 5 menit terakhir; pasien yang memburuk menurut perangkat diurutkan memakai level sementara itu. Angka tanda vital terakhir diambil dari median perangkat 5 menit terakhir bila ada, kalau tidak dari observasi perawat yang terakhir.
+         * @description Semua pasien yang belum keluar ICU beserta penilaian terakhirnya, sudah diurutkan menurut prioritas penanganan: Kritis, belum dinilai, Tinggi, Sedang, Rendah; di level yang sama yang menunggu persetujuan dokter dan yang observasinya terlambat lebih dulu, lalu peluang perburukan dan skor NEWS2 tertinggi. Pasien yang sedang menjalani tindakan ditaruh paling bawah. Lama dihitung sejak observasi terakhir dan dibandingkan dengan interval observasi level tersebut. Bila bed terpasang perangkat, statusnya ikut dikirim beserta penilaian sementara dari median data 5 menit terakhir; pasien yang memburuk menurut perangkat diurutkan memakai level sementara itu. Angka tanda vital terakhir diambil dari median perangkat 5 menit terakhir bila ada, kalau tidak dari observasi perawat yang terakhir. Alergi dan informasi penting dari keluarga selalu ikut dikirim, walaupun sudah ada observasi baru.
          */
         get: operations["antrean_daftar_tunggu_daftar_tunggu_get"];
         put?: never;
@@ -1238,6 +1238,8 @@ export interface components {
              * @description Alasan koreksi atau ajuan review terakhir, bila ada.
              */
             catatan_validasi_terakhir: string | null;
+            /** @description Alergi dan informasi penting dari keluarga; null bila belum ada. */
+            informasi_keluarga: components["schemas"]["InformasiKeluarga"] | null;
         };
         /** FaktorResponse */
         FaktorResponse: {
@@ -1271,6 +1273,27 @@ export interface components {
             leukosit: number | null;
             /** Bilirubin */
             bilirubin: number | null;
+        };
+        /**
+         * InformasiKeluarga
+         * @description Informasi dari keluarga lewat Eir. Tetap dikirim walaupun peringatannya sudah hilang dari GET /peringatan.
+         */
+        InformasiKeluarga: {
+            /**
+             * Penting
+             * @description Label yang ditandai Eir, misalnya Alergi obat. Wajib diperiksa ulang.
+             */
+            penting: string[];
+            /**
+             * Alergi
+             * @description Keterangan alergi dari ringkasan Eir sesuai kata keluarga, terbaru dulu.
+             */
+            alergi: string[];
+            /**
+             * Ringkasan Tersedia
+             * @description Ada sesi Eir di masa rawat ini, jadi ringkasannya bisa dibuka.
+             */
+            ringkasan_tersedia: boolean;
         };
         /**
          * JenisTriase
@@ -1314,7 +1337,7 @@ export interface components {
             komponen_news2: components["schemas"]["FaktorResponse"][];
             /**
              * Peluang Perburukan
-             * @description Peluang memburuk dalam 6 jam (0-1); null tanpa model.
+             * @description Keluaran mentah model (0-1), null tanpa model. Hanya untuk mengurutkan pasien. Angkanya belum dikalibrasi, jadi jangan ditampilkan sebagai persen peluang; tampilkan level_model.
              */
             peluang_perburukan: number | null;
             level_model: components["schemas"]["RiskLevel"] | null;
@@ -1323,6 +1346,16 @@ export interface components {
              * @description Tiga faktor SHAP terbesar dari model; kosong tanpa model.
              */
             faktor: components["schemas"]["FaktorResponse"][];
+            /**
+             * @description Level terendah karena vasopresor atau ventilator; null bila keduanya tidak dipakai.
+             * @default null
+             */
+            level_minimal?: components["schemas"]["RiskLevel"] | null;
+            /**
+             * Alasan Level Minimal
+             * @description Alasan level minimal, misalnya mendapat vasopresor.
+             */
+            alasan_level_minimal?: string[];
         };
         /**
          * Peringatan
@@ -1518,8 +1551,23 @@ export interface components {
             waktu_triase: string;
             /** Skor News2 */
             skor_news2: number;
-            /** Peluang Perburukan */
+            /**
+             * Peluang Perburukan
+             * @description Keluaran mentah model (0-1), null tanpa model. Hanya untuk mengurutkan pasien. Angkanya belum dikalibrasi, jadi jangan ditampilkan sebagai persen peluang; tampilkan level_model.
+             */
             peluang_perburukan: number | null;
+            /** @description Level dari model saja; null tanpa model. */
+            level_model: components["schemas"]["RiskLevel"] | null;
+            /**
+             * Ventilator
+             * @default false
+             */
+            ventilator?: boolean;
+            /**
+             * Vasopresor
+             * @default false
+             */
+            vasopresor?: boolean;
             risk_level: components["schemas"]["RiskLevel"];
             sumber_rekomendasi: components["schemas"]["SumberRekomendasi"];
             status_validasi: components["schemas"]["StatusValidasi"];
@@ -1663,6 +1711,8 @@ export interface components {
             penilaian_perangkat: components["schemas"]["PenilaianPerangkat"] | null;
             /** @description Angka tanda vital untuk kartu papan; null bila belum dinilai dan tidak ada data perangkat. */
             tanda_vital_terakhir: components["schemas"]["TandaVitalTerakhir"] | null;
+            /** @description Alergi dan informasi penting dari keluarga; null bila belum ada. */
+            informasi_keluarga: components["schemas"]["InformasiKeluarga"] | null;
         };
         /**
          * PenilaianPerangkat
@@ -1760,8 +1810,23 @@ export interface components {
             status_validasi: components["schemas"]["StatusValidasi"];
             /** Skor News2 */
             skor_news2: number;
-            /** Peluang Perburukan */
+            /**
+             * Peluang Perburukan
+             * @description Keluaran mentah model (0-1), null tanpa model. Hanya untuk mengurutkan pasien. Angkanya belum dikalibrasi, jadi jangan ditampilkan sebagai persen peluang; tampilkan level_model.
+             */
             peluang_perburukan: number | null;
+            /** @description Level dari model saja; null tanpa model. */
+            level_model: components["schemas"]["RiskLevel"] | null;
+            /**
+             * Ventilator
+             * @default false
+             */
+            ventilator?: boolean;
+            /**
+             * Vasopresor
+             * @default false
+             */
+            vasopresor?: boolean;
             /**
              * Waktu Triase
              * Format: date-time
